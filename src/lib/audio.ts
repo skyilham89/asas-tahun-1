@@ -4,6 +4,7 @@
 // dinamik), ia jatuh balik ke Web Speech API (TTS peranti).
 
 import ttsManifest from '../data/ttsManifest.json'
+import ttsManifestEn from '../data/ttsManifestEn.json'
 
 let ctx: AudioContext | null = null
 
@@ -255,7 +256,7 @@ export function speak(text: string, parts?: string[]) {
 
 // Mainkan satu atau beberapa klip berturutan. `fallbackText` dibaca oleh TTS
 // peranti jika klip PERTAMA gagal dimuatkan/dimainkan (cth autoplay disekat).
-function playClips(files: string[], fallbackText: string) {
+function playClips(files: string[], fallbackText: string, fallback: (t: string) => void = webSpeak) {
   stopSpeaking()
   const token = ++playToken
   let i = 0
@@ -273,7 +274,7 @@ function playClips(files: string[], fallbackText: string) {
       if (token !== playToken) return
       currentAudio = null
       // Hanya jatuh balik ke TTS jika klip pertama gagal; jika tidak, biar senyap.
-      if (first) webSpeak(fallbackText)
+      if (first) fallback(fallbackText)
     })
   }
   playNext()
@@ -286,4 +287,138 @@ export function stopSpeaking() {
     currentAudio = null
   }
   window.speechSynthesis?.cancel()
+}
+
+// ---------------------------------------------------------------------------
+// Bahasa Inggeris — guna suara Inggeris peranti (bukan klip Melayu).
+// ---------------------------------------------------------------------------
+function pickEnglishVoice(): SpeechSynthesisVoice | undefined {
+  if (!cachedVoices.length) refreshVoices()
+  let best: SpeechSynthesisVoice | undefined
+  let bestScore = -1
+  for (const v of cachedVoices) {
+    const lang = (v.lang || '').toLowerCase()
+    if (!/^en[-_]?/.test(lang)) continue
+    const name = (v.name || '').toLowerCase()
+    let score = 0
+    if (/en[-_](gb|us)/.test(lang)) score += 50
+    if (/google|natural|neural|enhanced|premium|siri/.test(name)) score += 400
+    if (v.localService === false) score += 120
+    if (score > bestScore) {
+      best = v
+      bestScore = score
+    }
+  }
+  return best
+}
+
+const CLIP_MANIFEST_EN = ttsManifestEn as Record<string, string>
+
+/** Baca teks Inggeris: klip pra-rakam (suara Inggeris) jika ada, jika tidak suara peranti. */
+export function speakEnglish(text: string) {
+  const file = CLIP_MANIFEST_EN[text.trim()]
+  if (file) {
+    playClips([file], text, webSpeakEnglish)
+    return
+  }
+  webSpeakEnglish(text)
+}
+
+function webSpeakEnglish(text: string) {
+  stopSpeaking()
+  const synth = window.speechSynthesis
+  if (!synth) return
+  const u = new SpeechSynthesisUtterance(text)
+  const voice = pickEnglishVoice()
+  if (voice) u.voice = voice
+  u.lang = voice?.lang || 'en-GB'
+  u.rate = 0.85
+  u.pitch = 1.05
+  synth.speak(u)
+}
+
+// ---------------------------------------------------------------------------
+// Muzik — mainkan jujukan nada (frekuensi 0 = senyap/rehat).
+// ---------------------------------------------------------------------------
+export interface Note {
+  /** Frekuensi Hz; 0 = rehat. */
+  f: number
+  /** Tempoh dalam saat. */
+  d: number
+  /** Kekuatan relatif 0–1 (lalai 0.7). */
+  g?: number
+}
+
+// Rantai keluaran muzik: pemampat menangkap puncak sahaja (ambang tinggi) supaya
+// bunyi boleh dikuatkan tanpa pecah, tetapi beza "kuat" dan "lembut" kekal jelas.
+let musicOut: AudioNode | null = null
+
+function getMusicOut(ac: AudioContext): AudioNode {
+  if (musicOut) return musicOut
+  const comp = ac.createDynamicsCompressor()
+  comp.threshold.value = -6
+  comp.knee.value = 6
+  comp.ratio.value = 4
+  comp.attack.value = 0.003
+  comp.release.value = 0.15
+  const master = ac.createGain()
+  master.gain.value = 0.9
+  comp.connect(master)
+  master.connect(ac.destination)
+  musicOut = comp
+  return comp
+}
+
+/**
+ * Satu not muzik yang jelas pada pembesar suara telefon:
+ *  - segi tiga (asas lembut) + gigi gergaji ditapis (harmonik) — harmonik
+ *    membolehkan nada rendah "kedengaran" walaupun pembesar suara kecil
+ *    tidak dapat memainkan frekuensi asasnya;
+ *  - sampul tahan (sustain): bunyi kekal kuat sepanjang tempoh, bukan pudar
+ *    serta-merta seperti tone().
+ */
+function musicNote(ac: AudioContext, freq: number, start: number, duration: number, level: number) {
+  const t0 = ac.currentTime + start
+  const release = Math.min(0.08, duration / 3)
+  const env = ac.createGain()
+  env.gain.setValueAtTime(0, t0)
+  env.gain.linearRampToValueAtTime(level, t0 + 0.012)
+  env.gain.setValueAtTime(level, t0 + duration - release)
+  env.gain.linearRampToValueAtTime(0, t0 + duration)
+
+  const filter = ac.createBiquadFilter()
+  filter.type = 'lowpass'
+  filter.frequency.value = Math.min(4000, freq * 6)
+
+  const body = ac.createOscillator()
+  body.type = 'triangle'
+  body.frequency.value = freq
+  const bodyGain = ac.createGain()
+  bodyGain.gain.value = 0.7
+
+  const edge = ac.createOscillator()
+  edge.type = 'sawtooth'
+  edge.frequency.value = freq
+  const edgeGain = ac.createGain()
+  edgeGain.gain.value = 0.35
+
+  body.connect(bodyGain).connect(filter)
+  edge.connect(edgeGain).connect(filter)
+  filter.connect(env).connect(getMusicOut(ac))
+  for (const o of [body, edge]) {
+    o.start(t0)
+    o.stop(t0 + duration + 0.02)
+  }
+}
+
+/** Mainkan jujukan not. `g` 0–1 ialah kekuatan relatif (lalai 0.7). */
+export function playNotes(notes: Note[]) {
+  stopSpeaking()
+  const ac = getCtx()
+  if (!ac) return
+  let at = 0.03
+  for (const n of notes) {
+    if (n.f > 0) musicNote(ac, n.f, at, n.d, n.g ?? 0.7)
+    at += n.d + 0.04
+  }
 }

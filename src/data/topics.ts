@@ -46,6 +46,33 @@ export const TOPICS: Topic[] = [
     color: 'red',
     badge: { id: 'raja-bentuk', name: 'Raja Bentuk', emoji: '🎨', requiredCorrect: 10 },
   },
+  {
+    id: 'pecahan',
+    title: 'Pecahan',
+    subtitle: 'Satu perdua & satu perempat',
+    emoji: '🍕',
+    gradient: 'from-orange-400 to-amber-500',
+    color: 'orange',
+    badge: { id: 'raja-pecahan', name: 'Raja Pecahan', emoji: '🍰', requiredCorrect: 10 },
+  },
+  {
+    id: 'ukuran',
+    title: 'Ukuran & Sukatan',
+    subtitle: 'Panjang, berat & isi padu',
+    emoji: '📏',
+    gradient: 'from-sky-400 to-cyan-500',
+    color: 'blue',
+    badge: { id: 'pakar-ukur', name: 'Pakar Ukur', emoji: '⚖️', requiredCorrect: 10 },
+  },
+  {
+    id: 'data',
+    title: 'Pengurusan Data',
+    subtitle: 'Baca piktograf',
+    emoji: '📊',
+    gradient: 'from-emerald-400 to-teal-500',
+    color: 'green',
+    badge: { id: 'pakar-data', name: 'Pakar Data', emoji: '🏆', requiredCorrect: 10 },
+  },
 ]
 
 export function getTopic(id: string): Topic | undefined {

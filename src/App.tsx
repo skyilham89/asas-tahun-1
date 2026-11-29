@@ -20,6 +20,10 @@ import { JawiUnitScreen, type JawiMode } from './screens/JawiUnitScreen'
 import { JawiLearnScreen } from './screens/JawiLearnScreen'
 import { JawiQuizScreen, type JawiResult } from './screens/JawiQuizScreen'
 import { ResultScreen } from './screens/ResultScreen'
+import { getSubject } from './data/subjects'
+import { SubjectUnitScreen, type SubjectMode } from './screens/SubjectUnitScreen'
+import { SubjectLearnScreen } from './screens/SubjectLearnScreen'
+import { SubjectQuizScreen, type SubjectResult } from './screens/SubjectQuizScreen'
 
 type Screen =
   | { name: 'home' }
@@ -40,6 +44,10 @@ type Screen =
   | { name: 'jawi-learn'; level: number }
   | { name: 'jawi-quiz'; level: number }
   | { name: 'jawi-result'; data: JawiFinishData }
+  | { name: 'subject-units'; moduleId: string }
+  | { name: 'subject-learn'; moduleId: string; level: number }
+  | { name: 'subject-quiz'; moduleId: string; level: number }
+  | { name: 'subject-result'; moduleId: string; data: JawiFinishData }
 
 interface FinishData {
   total: number
@@ -201,6 +209,33 @@ export default function App() {
     })
   }
 
+  // ---- Tamat kuiz modul subjek generik (Inggeris, Islam, Moral, dll.) ----
+  function handleSubjectFinish(result: SubjectResult) {
+    const mod = getSubject(result.moduleId)
+    if (!activeProfile || !mod) return
+    const starsEarned = result.correct
+
+    const newProgress = { ...activeProfile.progress }
+    newProgress[mod.id] = (newProgress[mod.id] ?? 0) + result.correct
+
+    const newBadges: Badge[] = []
+    const reached = newProgress[mod.id] >= mod.badge.requiredCorrect
+    if (reached && !activeProfile.badges.includes(mod.badge.id)) newBadges.push(mod.badge)
+
+    updateActive((p) => ({
+      ...p,
+      stars: p.stars + starsEarned,
+      progress: newProgress,
+      badges: [...p.badges, ...newBadges.map((b) => b.id)],
+    }))
+
+    setScreen({
+      name: 'subject-result',
+      moduleId: mod.id,
+      data: { level: result.level, total: result.total, correct: result.correct, starsEarned, newBadges },
+    })
+  }
+
   // ---- Rendering mengikut skrin ----
   switch (screen.name) {
     case 'home':
@@ -240,7 +275,9 @@ export default function App() {
           profile={activeProfile}
           onPick={(c) =>
             setScreen(
-              c === 'matematik'
+              c.startsWith('subjek:')
+                ? { name: 'subject-units', moduleId: c.slice('subjek:'.length) }
+                : c === 'matematik'
                 ? { name: 'topics' }
                 : c === 'membaca'
                   ? { name: 'reading-levels' }
@@ -411,6 +448,68 @@ export default function App() {
           onReplay={() => setScreen({ name: 'jawi-quiz', level: lvl })}
           onPickTopic={() => setScreen({ name: 'jawi-units' })}
           pickLabel="✍️ Pilih Unit Lain"
+        />
+      )
+    }
+
+    case 'subject-units': {
+      const mod = getSubject(screen.moduleId)
+      if (!activeProfile || !mod) {
+        setScreen({ name: 'category' })
+        return null
+      }
+      return (
+        <SubjectUnitScreen
+          mod={mod}
+          profile={activeProfile}
+          onStart={(level, mode: SubjectMode) =>
+            setScreen(
+              mode === 'belajar'
+                ? { name: 'subject-learn', moduleId: mod.id, level }
+                : { name: 'subject-quiz', moduleId: mod.id, level },
+            )
+          }
+          onBack={() => setScreen({ name: 'category' })}
+        />
+      )
+    }
+
+    case 'subject-learn': {
+      const mod = getSubject(screen.moduleId)
+      if (!mod) return null
+      return (
+        <SubjectLearnScreen
+          mod={mod}
+          level={screen.level}
+          onBack={() => setScreen({ name: 'subject-units', moduleId: mod.id })}
+        />
+      )
+    }
+
+    case 'subject-quiz': {
+      const mod = getSubject(screen.moduleId)
+      if (!mod) return null
+      return (
+        <SubjectQuizScreen
+          mod={mod}
+          level={screen.level}
+          onFinish={handleSubjectFinish}
+          onQuit={() => setScreen({ name: 'subject-units', moduleId: mod.id })}
+        />
+      )
+    }
+
+    case 'subject-result': {
+      const { moduleId, data } = screen
+      return (
+        <ResultScreen
+          total={data.total}
+          correct={data.correct}
+          starsEarned={data.starsEarned}
+          newBadges={data.newBadges}
+          onReplay={() => setScreen({ name: 'subject-quiz', moduleId, level: data.level })}
+          onPickTopic={() => setScreen({ name: 'subject-units', moduleId })}
+          pickLabel="📚 Pilih Unit Lain"
         />
       )
     }

@@ -4,6 +4,9 @@ export type TopicId =
   | 'wang'
   | 'masa'
   | 'bentuk'
+  | 'pecahan'
+  | 'ukuran'
+  | 'data'
 
 /** Duolingo-style solid colour name — maps to a `duo-*` button variant. */
 export type DuoColor = 'green' | 'blue' | 'orange' | 'red' | 'purple'
@@ -36,6 +39,12 @@ export type QuestionVisual =
   | { kind: 'shape'; shape: ShapeKind }
   | { kind: 'money'; coins: MoneyPiece[] }
   | { kind: 'sequence'; numbers: (number | null)[] }
+  /** Bentuk dibahagi `parts` bahagian sama besar; `shaded` bahagian berwarna. */
+  | { kind: 'fraction'; shape: 'circle' | 'rect'; parts: number; shaded: number }
+  /** Banding panjang (pensel mendatar) atau isi padu (gelas menegak); nilai 1–10. */
+  | { kind: 'bars'; variant: 'pencil' | 'glass'; bars: { label: string; value: number }[] }
+  /** Piktograf ringkas — satu baris emoji bagi setiap kategori. */
+  | { kind: 'pictograph'; rows: { emoji: string; label: string; count: number }[] }
 
 export type ShapeKind =
   | 'bulatan'

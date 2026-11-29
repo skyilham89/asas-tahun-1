@@ -10,5 +10,10 @@ export default defineConfig(({ command }) => ({
   plugins: [react(), tailwindcss()],
   server: {
     host: true,
+    // Klip suara (public/tts) dijana beramai-ramai oleh scripts/generate-tts.py.
+    // Tanpa ini, setiap fail baharu mencetuskan muat semula halaman penuh.
+    watch: {
+      ignored: ['**/public/tts/**'],
+    },
   },
 }))

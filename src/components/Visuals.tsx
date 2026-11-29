@@ -271,6 +271,105 @@ function Sequence({ numbers }: { numbers: (number | null)[] }) {
   )
 }
 
+/** Pecahan: bulatan (pai) atau segi empat tepat dibahagi sama rata. */
+function FractionView({ shape, parts, shaded }: { shape: 'circle' | 'rect'; parts: number; shaded: number }) {
+  const fill = 'var(--color-duo-orange)'
+  const empty = '#ffffff'
+  const edge = '#9a3412'
+  if (shape === 'rect') {
+    const w = 180 / parts
+    return (
+      <svg viewBox="0 0 200 110" className="h-32 w-56 sm:h-36 sm:w-64" aria-label={`${shaded} daripada ${parts} bahagian berwarna`}>
+        {Array.from({ length: parts }, (_, i) => (
+          <rect key={i} x={10 + i * w} y={10} width={w} height={90} fill={i < shaded ? fill : empty} stroke={edge} strokeWidth="3" />
+        ))}
+      </svg>
+    )
+  }
+  const c = 60
+  const r = 52
+  const sector = (i: number) => {
+    const a0 = (i / parts) * 2 * Math.PI - Math.PI / 2
+    const a1 = ((i + 1) / parts) * 2 * Math.PI - Math.PI / 2
+    const x0 = c + r * Math.cos(a0)
+    const y0 = c + r * Math.sin(a0)
+    const x1 = c + r * Math.cos(a1)
+    const y1 = c + r * Math.sin(a1)
+    const large = 1 / parts > 0.5 ? 1 : 0
+    return `M${c} ${c} L${x0} ${y0} A${r} ${r} 0 ${large} 1 ${x1} ${y1} Z`
+  }
+  return (
+    <svg viewBox="0 0 120 120" className="h-36 w-36 sm:h-44 sm:w-44" aria-label={`${shaded} daripada ${parts} bahagian berwarna`}>
+      {parts === 1 ? (
+        <circle cx={c} cy={c} r={r} fill={shaded ? fill : empty} stroke={edge} strokeWidth="3" />
+      ) : (
+        Array.from({ length: parts }, (_, i) => (
+          <path key={i} d={sector(i)} fill={i < shaded ? fill : empty} stroke={edge} strokeWidth="3" strokeLinejoin="round" />
+        ))
+      )}
+    </svg>
+  )
+}
+
+/** Ukuran: pensel mendatar (panjang) atau gelas menegak berisi air (isi padu). */
+function BarsView({ variant, bars }: { variant: 'pencil' | 'glass'; bars: { label: string; value: number }[] }) {
+  if (variant === 'glass') {
+    return (
+      <div className="flex items-end justify-center gap-6">
+        {bars.map((b) => (
+          <div key={b.label} className="flex flex-col items-center gap-2">
+            <div className="relative h-32 w-16 overflow-hidden rounded-b-2xl border-4 border-t-0 border-slate-400 bg-white">
+              <div
+                className="absolute inset-x-0 bottom-0 bg-[color:var(--color-duo-blue)] opacity-80"
+                style={{ height: `${b.value * 10}%` }}
+              />
+            </div>
+            <span className="text-2xl font-extrabold text-slate-700">{b.label}</span>
+          </div>
+        ))}
+      </div>
+    )
+  }
+  return (
+    // Lebar tetap: bekas visual dipusatkan tanpa lebar, jadi peratus perlu rujukan sebenar.
+    <div className="flex w-72 flex-col gap-3 sm:w-80">
+      {bars.map((b) => (
+        <div key={b.label} className="flex items-center gap-3">
+          <span className="w-8 shrink-0 text-2xl font-extrabold text-slate-700">{b.label}</span>
+          <div className="flex-1 border-l-4 border-slate-400 pl-0.5">
+            <div className="flex items-center" style={{ width: `${b.value * 10}%` }}>
+              <div className="h-6 flex-1 rounded-l-md bg-[color:var(--color-duo-yellow)] ring-2 ring-amber-600" />
+              <div
+                className="h-0 w-0 shrink-0 border-y-[12px] border-l-[18px] border-y-transparent border-l-amber-300"
+                aria-hidden
+              />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Piktograf: setiap emoji mewakili satu objek. */
+function Pictograph({ rows }: { rows: { emoji: string; label: string; count: number }[] }) {
+  return (
+    <div className="flex w-full max-w-md flex-col gap-2 rounded-2xl border-2 border-[color:var(--color-duo-swan)] bg-white p-3">
+      {rows.map((r) => (
+        <div key={r.label} className="flex items-center gap-3 border-b border-slate-100 pb-2 last:border-0 last:pb-0">
+          <span className="w-20 shrink-0 text-right text-base font-extrabold text-slate-600">{r.label}</span>
+          <span className="flex flex-wrap gap-1 text-2xl sm:text-3xl">
+            {Array.from({ length: r.count }, (_, i) => (
+              <span key={i}>{r.emoji}</span>
+            ))}
+          </span>
+        </div>
+      ))}
+      <p className="text-center text-xs font-bold text-slate-400">Setiap gambar mewakili 1 benda</p>
+    </div>
+  )
+}
+
 export function QuestionVisualView({ visual }: { visual: QuestionVisual }) {
   switch (visual.kind) {
     case 'none':
@@ -289,5 +388,11 @@ export function QuestionVisualView({ visual }: { visual: QuestionVisual }) {
       return <MoneyRow coins={visual.coins} />
     case 'sequence':
       return <Sequence numbers={visual.numbers} />
+    case 'fraction':
+      return <FractionView shape={visual.shape} parts={visual.parts} shaded={visual.shaded} />
+    case 'bars':
+      return <BarsView variant={visual.variant} bars={visual.bars} />
+    case 'pictograph':
+      return <Pictograph rows={visual.rows} />
   }
 }

@@ -275,12 +275,182 @@ function genBentuk(): Question {
 }
 
 // ---------------------------------------------------------------------------
+// Tajuk: Pecahan (satu perdua & satu perempat)
+// ---------------------------------------------------------------------------
+const FRACTION_NAMES: Record<string, string> = {
+  '1/2': 'satu perdua',
+  '1/4': 'satu perempat',
+  '1/3': 'satu pertiga',
+}
+
+function genPecahan(): Question {
+  const mode = pick(['kenal', 'bahagian', 'separuh'] as const)
+  const shape = pick(['circle', 'rect'] as const)
+
+  if (mode === 'kenal') {
+    const parts = pick([2, 4])
+    const answer = `1/${parts}`
+    return {
+      topicId: 'pecahan',
+      prompt: 'Berapakah pecahan bahagian yang berwarna?',
+      speak: 'Berapakah pecahan bahagian yang berwarna?',
+      visual: { kind: 'fraction', shape, parts, shaded: 1 },
+      choices: shuffle(['1/2', '1/4', '1/3']),
+      answer,
+      solution: `Bentuk ini dibahagi kepada ${parts} bahagian sama besar. 1 bahagian berwarna, jadi ${answer} (${FRACTION_NAMES[answer]}).`,
+    }
+  }
+
+  if (mode === 'bahagian') {
+    const parts = pick([2, 3, 4])
+    return {
+      topicId: 'pecahan',
+      prompt: 'Bentuk ini dibahagi kepada berapa bahagian SAMA besar?',
+      speak: 'Bentuk ini dibahagi kepada berapa bahagian sama besar?',
+      visual: { kind: 'fraction', shape, parts, shaded: 0 },
+      choices: shuffle(['2', '3', '4']),
+      answer: String(parts),
+      solution: `Kira bahagiannya: ada ${parts} bahagian sama besar.`,
+    }
+  }
+
+  // separuh: berapa bahagian perlu diwarnakan untuk dapat separuh?
+  const parts = pick([2, 4])
+  const half = parts / 2
+  return {
+    topicId: 'pecahan',
+    prompt: `Bentuk ini ada ${parts} bahagian. Berapa bahagian ialah SEPARUH (1/2)?`,
+    speak: `Bentuk ini ada ${parts} bahagian. Berapa bahagian ialah separuh?`,
+    visual: { kind: 'fraction', shape, parts, shaded: 0 },
+    choices: shuffle(['1', '2', '3']),
+    answer: String(half),
+    solution: `Separuh bermaksud bahagi dua sama rata. Separuh daripada ${parts} ialah ${half}.`,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Tajuk: Ukuran & Sukatan (panjang, berat, isi padu)
+// ---------------------------------------------------------------------------
+const HEAVY_LIGHT: { heavy: string; light: string; heavyName: string; lightName: string }[] = [
+  { heavy: '🐘', light: '🐁', heavyName: 'gajah', lightName: 'tikus' },
+  { heavy: '🍉', light: '🍓', heavyName: 'tembikai', lightName: 'strawberi' },
+  { heavy: '🚗', light: '🚲', heavyName: 'kereta', lightName: 'basikal' },
+  { heavy: '📚', light: '✏️', heavyName: 'buku-buku', lightName: 'pensel' },
+  { heavy: '🪨', light: '🪶', heavyName: 'batu', lightName: 'bulu pelepah' },
+  { heavy: '🎃', light: '🍒', heavyName: 'labu', lightName: 'ceri' },
+]
+
+function distinctValues(count: number, min: number, max: number): number[] {
+  const set = new Set<number>()
+  while (set.size < count) set.add(rand(min, max))
+  return [...set]
+}
+
+function genUkuran(): Question {
+  const mode = pick(['panjang', 'berat', 'isipadu'] as const)
+  const labels = ['A', 'B', 'C']
+
+  if (mode === 'panjang') {
+    const values = distinctValues(3, 3, 10)
+    const longest = Math.random() < 0.5
+    const target = longest ? Math.max(...values) : Math.min(...values)
+    const answer = labels[values.indexOf(target)]
+    const word = longest ? 'PALING PANJANG' : 'PALING PENDEK'
+    return {
+      topicId: 'ukuran',
+      prompt: `Pensel mana ${word}?`,
+      speak: `Pensel mana ${longest ? 'paling panjang' : 'paling pendek'}?`,
+      visual: { kind: 'bars', variant: 'pencil', bars: labels.map((label, i) => ({ label, value: values[i] })) },
+      choices: [...labels],
+      answer,
+      solution: `Banding hujung pensel dari garis mula yang sama. Pensel ${answer} ${longest ? 'paling panjang' : 'paling pendek'}.`,
+    }
+  }
+
+  if (mode === 'isipadu') {
+    const values = distinctValues(3, 2, 9)
+    const most = Math.random() < 0.5
+    const target = most ? Math.max(...values) : Math.min(...values)
+    const answer = labels[values.indexOf(target)]
+    return {
+      topicId: 'ukuran',
+      prompt: `Gelas mana berisi air PALING ${most ? 'BANYAK' : 'SEDIKIT'}?`,
+      speak: `Gelas mana berisi air paling ${most ? 'banyak' : 'sedikit'}?`,
+      visual: { kind: 'bars', variant: 'glass', bars: labels.map((label, i) => ({ label, value: values[i] })) },
+      choices: [...labels],
+      answer,
+      solution: `Lihat paras air. Gelas ${answer} berisi air paling ${most ? 'banyak' : 'sedikit'}.`,
+    }
+  }
+
+  const pair = pick(HEAVY_LIGHT)
+  const heavier = Math.random() < 0.5
+  return {
+    topicId: 'ukuran',
+    prompt: `Yang mana lebih ${heavier ? 'BERAT' : 'RINGAN'}?`,
+    speak: `Yang mana lebih ${heavier ? 'berat' : 'ringan'}?`,
+    visual: { kind: 'none' },
+    choices: shuffle([pair.heavy, pair.light]),
+    answer: heavier ? pair.heavy : pair.light,
+    solution: heavier
+      ? `${pair.heavy} ${pair.heavyName} lebih berat daripada ${pair.light} ${pair.lightName}.`
+      : `${pair.light} ${pair.lightName} lebih ringan daripada ${pair.heavy} ${pair.heavyName}.`,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Tajuk: Pengurusan Data (piktograf)
+// ---------------------------------------------------------------------------
+export const DATA_SETS: { title: string; items: { emoji: string; label: string }[] }[] = [
+  { title: 'Buah kegemaran murid', items: [{ emoji: '🍎', label: 'Epal' }, { emoji: '🍌', label: 'Pisang' }, { emoji: '🍊', label: 'Oren' }] },
+  { title: 'Haiwan di ladang', items: [{ emoji: '🐔', label: 'Ayam' }, { emoji: '🐄', label: 'Lembu' }, { emoji: '🐐', label: 'Kambing' }] },
+  { title: 'Kenderaan di jalan', items: [{ emoji: '🚗', label: 'Kereta' }, { emoji: '🚌', label: 'Bas' }, { emoji: '🚲', label: 'Basikal' }] },
+  { title: 'Bunga di taman', items: [{ emoji: '🌻', label: 'Matahari' }, { emoji: '🌹', label: 'Mawar' }, { emoji: '🌷', label: 'Tulip' }] },
+]
+
+function genData(): Question {
+  const set = pick(DATA_SETS)
+  const counts = distinctValues(3, 1, 8)
+  const rows = set.items.map((it, i) => ({ ...it, count: counts[i] }))
+  const mode = pick(['kira', 'paling-banyak', 'paling-sedikit'] as const)
+
+  if (mode === 'kira') {
+    const row = pick(rows)
+    return {
+      topicId: 'data',
+      prompt: `${set.title}. Berapa banyak ${row.label.toLowerCase()} ${row.emoji}?`,
+      speak: `Berapa banyak ${row.label.toLowerCase()}?`,
+      visual: { kind: 'pictograph', rows },
+      choices: numberChoices(row.count, 4, 3).filter((c) => Number(c) > 0).slice(0, 4),
+      answer: String(row.count),
+      solution: `Kira gambar ${row.emoji} dalam baris ${row.label}: ada ${row.count}.`,
+    }
+  }
+
+  const most = mode === 'paling-banyak'
+  const target = most ? Math.max(...counts) : Math.min(...counts)
+  const row = rows.find((r) => r.count === target)!
+  return {
+    topicId: 'data',
+    prompt: `${set.title}. Yang mana PALING ${most ? 'BANYAK' : 'SEDIKIT'}?`,
+    speak: `Yang mana paling ${most ? 'banyak' : 'sedikit'}?`,
+    visual: { kind: 'pictograph', rows },
+    choices: shuffle(rows.map((r) => `${r.emoji} ${r.label}`)),
+    answer: `${row.emoji} ${row.label}`,
+    solution: `${row.label} ada ${row.count} — paling ${most ? 'banyak' : 'sedikit'} dalam piktograf.`,
+  }
+}
+
+// ---------------------------------------------------------------------------
 const GENERATORS: Record<TopicId, () => Question> = {
   nombor: genNombor,
   'tambah-tolak': genTambahTolak,
   wang: genWang,
   masa: genMasa,
   bentuk: genBentuk,
+  pecahan: genPecahan,
+  ukuran: genUkuran,
+  data: genData,
 }
 
 export function generateQuestion(topicId: TopicId): Question {
