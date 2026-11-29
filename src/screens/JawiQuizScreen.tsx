@@ -3,6 +3,7 @@ import { generateJawiQuiz, getJawiUnit, type JawiQuestion } from '../data/jawi'
 import { playCorrect, playWrong, playTap, speak, stopSpeaking } from '../lib/audio'
 import { SpeakerButton } from '../components/SpeakerButton'
 import { Confetti } from '../components/Confetti'
+import { ConfirmQuitDialog } from '../components/ConfirmQuitDialog'
 import { BackButton } from './ProfileScreen'
 
 const QUESTION_COUNT = 8
@@ -31,6 +32,8 @@ export function JawiQuizScreen({
   const [status, setStatus] = useState<Status>('answering')
   const [selected, setSelected] = useState<string | null>(null)
   const [showConfetti, setShowConfetti] = useState(false)
+  const [confirmQuit, setConfirmQuit] = useState(false)
+  const continueRef = useRef<HTMLButtonElement>(null)
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const total = Math.min(QUESTION_COUNT, questions.length)
@@ -57,6 +60,15 @@ export function JawiQuizScreen({
     [],
   )
 
+  // Pastikan panel maklum balas & butang "Teruskan" kelihatan pada skrin kecil.
+  useEffect(() => {
+    if (status !== 'wrong') return
+    // Skrol ke hujung dokumen (bukan scrollIntoView — animasi pop-in bermula pada skala 0.6
+    // jadi butang nampak seolah-olah sudah dalam paparan).
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })
+    continueRef.current?.focus({ preventScroll: true })
+  }, [status])
+
   if (!q || !unit) return null
 
   function goNext() {
@@ -66,6 +78,17 @@ export function JawiQuizScreen({
     }
     setShowConfetti(false)
     setQi((i) => i + 1)
+    window.scrollTo({ top: 0 })
+  }
+
+  function requestQuit() {
+    stopSpeaking()
+    // Belum jawab apa-apa — tiada kemajuan untuk hilang, terus keluar.
+    if (qi === 0 && status === 'answering') {
+      onQuit()
+      return
+    }
+    setConfirmQuit(true)
   }
 
   function markCorrect() {
@@ -94,10 +117,11 @@ export function JawiQuizScreen({
   return (
     <div className="relative flex min-h-full flex-col gap-4 bg-[color:var(--color-duo-snow)] p-5">
       {showConfetti && <Confetti />}
+      {confirmQuit && <ConfirmQuitDialog onStay={() => setConfirmQuit(false)} onQuit={onQuit} />}
 
       {/* Bar atas */}
       <div className="flex items-center gap-3">
-        <BackButton onClick={onQuit} />
+        <BackButton onClick={requestQuit} />
         <div className="flex-1">
           <div className="duo-track h-5">
             <div className="duo-fill" style={{ width: `${progressPct}%`, background: 'var(--color-duo-green)' }} />
@@ -166,6 +190,7 @@ export function JawiQuizScreen({
             <p className="text-lg font-semibold text-slate-700">{q.solution}</p>
           </div>
           <button
+            ref={continueRef}
             onClick={() => {
               playTap()
               goNext()

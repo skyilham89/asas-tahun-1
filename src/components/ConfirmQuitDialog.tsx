@@ -23,21 +23,21 @@ export function ConfirmQuitDialog({ onStay, onQuit }: { onStay: () => void; onQu
         aria-modal="true"
         aria-labelledby="quit-title"
         onClick={(e) => e.stopPropagation()}
-        className="animate-pop-in flex w-full max-w-sm flex-col items-center gap-4 rounded-3xl bg-white p-6 text-center shadow-2xl"
+        className="duo-card animate-pop-in flex w-full max-w-sm flex-col items-center gap-4 p-6 text-center"
       >
         <span className="text-5xl">🤔</span>
-        <h3 id="quit-title" className="text-xl font-extrabold text-slate-800">
+        <h3 id="quit-title" className="text-xl font-extrabold text-[color:var(--color-duo-ink)]">
           Berhenti main?
         </h3>
-        <p className="font-semibold text-slate-500">Bintang untuk pusingan ini tidak akan disimpan.</p>
-        <div className="mt-2 flex w-full flex-col gap-3">
+        <p className="font-semibold text-[color:var(--color-duo-wolf)]">Bintang untuk pusingan ini tidak akan disimpan.</p>
+        <div className="mt-2 flex w-full flex-col gap-4">
           <button
             ref={stayRef}
             onClick={() => {
               playTap()
               onStay()
             }}
-            className="rounded-full bg-gradient-to-b from-emerald-400 to-green-500 py-4 text-xl font-extrabold text-white shadow-md transition active:scale-95"
+            className="duo-btn duo-btn-lg duo-green py-4 text-xl"
           >
             Teruskan Main 🎮
           </button>
@@ -46,7 +46,7 @@ export function ConfirmQuitDialog({ onStay, onQuit }: { onStay: () => void; onQu
               playTap()
               onQuit()
             }}
-            className="rounded-full bg-slate-200 py-3 text-lg font-bold text-slate-600 transition active:scale-95"
+            className="duo-btn duo-white py-3 text-lg"
           >
             Ya, berhenti
           </button>
