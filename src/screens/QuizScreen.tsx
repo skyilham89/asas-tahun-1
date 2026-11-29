@@ -6,6 +6,7 @@ import { playCorrect, playWrong, playTap, speak, stopSpeaking } from '../lib/aud
 import { QuestionVisualView } from '../components/Visuals'
 import { SpeakerButton } from '../components/SpeakerButton'
 import { Confetti } from '../components/Confetti'
+import { ConfirmQuitDialog } from '../components/ConfirmQuitDialog'
 import { BackButton } from './ProfileScreen'
 import type { QuizMode } from './TopicScreen'
 
@@ -50,6 +51,8 @@ export function QuizScreen({ mode, onFinish, onQuit }: { mode: QuizMode; onFinis
   const [streak, setStreak] = useState(0)
   const [showConfetti, setShowConfetti] = useState(false)
   const [timeLeft, setTimeLeft] = useState(CHALLENGE_SECONDS)
+  const [confirmQuit, setConfirmQuit] = useState(false)
+  const continueRef = useRef<HTMLButtonElement>(null)
 
   const correctByTopic = useRef<Partial<Record<TopicId, number>>>({})
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -74,14 +77,35 @@ export function QuizScreen({ mode, onFinish, onQuit }: { mode: QuizMode; onFinis
 
   // Pemasa untuk Mod Cabaran Masa.
   useEffect(() => {
-    if (!isChallenge) return
+    // Jeda pemasa semasa dialog "Berhenti main?" dibuka.
+    if (!isChallenge || confirmQuit) return
     if (timeLeft <= 0) {
       finish()
       return
     }
     const id = setTimeout(() => setTimeLeft((t) => t - 1), 1000)
     return () => clearTimeout(id)
-  }, [isChallenge, timeLeft, finish])
+  }, [isChallenge, timeLeft, finish, confirmQuit])
+
+  // Pastikan panel maklum balas & butang "Teruskan" kelihatan pada skrin kecil.
+  useEffect(() => {
+    if (status !== 'wrong') return
+    // Skrol ke hujung dokumen (bukan scrollIntoView — animasi pop-in bermula pada skala 0.6
+    // jadi butang nampak seolah-olah sudah dalam paparan).
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })
+    continueRef.current?.focus({ preventScroll: true })
+  }, [status])
+
+  function requestQuit() {
+    // Belum jawab apa-apa — tiada kemajuan untuk hilang, terus keluar.
+    if (answeredRef.current === 0) {
+      stopSpeaking()
+      onQuit()
+      return
+    }
+    stopSpeaking()
+    setConfirmQuit(true)
+  }
 
   useEffect(() => () => {
     if (advanceTimer.current) clearTimeout(advanceTimer.current)
@@ -95,6 +119,7 @@ export function QuizScreen({ mode, onFinish, onQuit }: { mode: QuizMode; onFinis
     setSelected(null)
     setStatus('answering')
     setQuestion(nextUnique(mode))
+    window.scrollTo({ top: 0 })
   }
 
   function handleAnswer(choice: string) {
@@ -131,10 +156,11 @@ export function QuizScreen({ mode, onFinish, onQuit }: { mode: QuizMode; onFinis
   return (
     <div className="relative flex min-h-full flex-col gap-4 bg-[color:var(--color-duo-snow)] p-5">
       {showConfetti && <Confetti />}
+      {confirmQuit && <ConfirmQuitDialog onStay={() => setConfirmQuit(false)} onQuit={onQuit} />}
 
       {/* Bar atas */}
       <div className="flex items-center gap-3">
-        <BackButton onClick={onQuit} />
+        <BackButton onClick={requestQuit} />
         <div className="flex-1">
           <div className="duo-track h-5">
             <div
@@ -223,6 +249,7 @@ export function QuizScreen({ mode, onFinish, onQuit }: { mode: QuizMode; onFinis
             </p>
           </div>
           <button
+            ref={continueRef}
             onClick={() => {
               playTap()
               goNext(answered)

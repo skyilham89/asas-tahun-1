@@ -5,6 +5,7 @@ import { playCorrect, playWrong, playTap, speak, stopSpeaking } from '../lib/aud
 import { syllableColor } from '../components/SyllableWord'
 import { SpeakerButton } from '../components/SpeakerButton'
 import { Confetti } from '../components/Confetti'
+import { ConfirmQuitDialog } from '../components/ConfirmQuitDialog'
 import { BackButton } from './ProfileScreen'
 
 const QUESTION_COUNT = 6
@@ -35,6 +36,8 @@ export function ReadingQuizScreen({
   const [status, setStatus] = useState<Status>('answering')
   const [selected, setSelected] = useState<string | null>(null)
   const [showConfetti, setShowConfetti] = useState(false)
+  const [confirmQuit, setConfirmQuit] = useState(false)
+  const continueRef = useRef<HTMLButtonElement>(null)
 
   // Keadaan khas untuk aktiviti "susun suku kata".
   const [slots, setSlots] = useState<(number | null)[]>([])
@@ -72,6 +75,15 @@ export function ReadingQuizScreen({
     if (advanceTimer.current) clearTimeout(advanceTimer.current)
   }, [])
 
+  // Pastikan panel maklum balas & butang "Teruskan" kelihatan pada skrin kecil.
+  useEffect(() => {
+    if (status !== 'wrong') return
+    // Skrol ke hujung dokumen (bukan scrollIntoView — animasi pop-in bermula pada skala 0.6
+    // jadi butang nampak seolah-olah sudah dalam paparan).
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })
+    continueRef.current?.focus({ preventScroll: true })
+  }, [status])
+
   if (!q || !data) return null
 
   function goNext() {
@@ -81,6 +93,17 @@ export function ReadingQuizScreen({
     }
     setShowConfetti(false)
     setQi((i) => i + 1)
+    window.scrollTo({ top: 0 })
+  }
+
+  function requestQuit() {
+    stopSpeaking()
+    // Belum jawab apa-apa — tiada kemajuan untuk hilang, terus keluar.
+    if (qi === 0 && status === 'answering') {
+      onQuit()
+      return
+    }
+    setConfirmQuit(true)
   }
 
   function markCorrect() {
@@ -138,10 +161,11 @@ export function ReadingQuizScreen({
   return (
     <div className="relative flex min-h-full flex-col gap-4 bg-[color:var(--color-duo-snow)] p-5">
       {showConfetti && <Confetti />}
+      {confirmQuit && <ConfirmQuitDialog onStay={() => setConfirmQuit(false)} onQuit={onQuit} />}
 
       {/* Bar atas */}
       <div className="flex items-center gap-3">
-        <BackButton onClick={onQuit} />
+        <BackButton onClick={requestQuit} />
         <div className="flex-1">
           <div className="duo-track h-5">
             <div className="duo-fill" style={{ width: `${progressPct}%`, background: 'var(--color-duo-purple)' }} />
@@ -188,6 +212,7 @@ export function ReadingQuizScreen({
             <p className="text-lg font-semibold text-slate-700">{solutionText(q)}</p>
           </div>
           <button
+            ref={continueRef}
             onClick={() => {
               playTap()
               goNext()

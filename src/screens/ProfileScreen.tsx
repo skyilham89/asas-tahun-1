@@ -24,9 +24,12 @@ export function ProfileScreen({
   const [name, setName] = useState('')
   const [avatar, setAvatar] = useState(AVATARS[0])
 
+  const trimmedName = name.trim()
+  const isDuplicate = profiles.some((p) => p.name.trim().toLowerCase() === trimmedName.toLowerCase())
+
   function handleCreate() {
     const trimmed = name.trim()
-    if (!trimmed) return
+    if (!trimmed || isDuplicate) return
     playTap()
     onCreate(createProfile(trimmed, avatar))
   }
@@ -137,8 +140,19 @@ export function ProfileScreen({
             placeholder="Tulis nama penuh di sini…"
             maxLength={40}
             autoFocus
-            className="rounded-2xl border-2 border-[color:var(--color-duo-swan)] px-4 py-3 text-xl font-bold text-slate-700 outline-none focus:border-[color:var(--color-duo-blue)]"
+            aria-invalid={isDuplicate}
+            aria-describedby={isDuplicate ? 'name-error' : undefined}
+            className={`rounded-2xl border-2 px-4 py-3 text-xl font-bold text-slate-700 outline-none ${
+              isDuplicate
+                ? 'border-[color:var(--color-duo-red)] focus:border-[color:var(--color-duo-red-dark)]'
+                : 'border-[color:var(--color-duo-swan)] focus:border-[color:var(--color-duo-blue)]'
+            }`}
           />
+          {isDuplicate && (
+            <p id="name-error" role="alert" className="-mt-3 font-bold text-[color:var(--color-duo-red-dark)]">
+              Nama ini sudah ada. Pilih nama kamu dari senarai, atau tulis nama lain.
+            </p>
+          )}
 
           <p className="text-lg font-bold text-slate-700">Pilih haiwan kamu:</p>
           <div className="grid grid-cols-6 gap-2">
@@ -167,7 +181,7 @@ export function ProfileScreen({
                 Kembali
               </button>
             )}
-            <button onClick={handleCreate} disabled={!name.trim()} className="duo-btn duo-green flex-1 py-4 text-lg">
+            <button onClick={handleCreate} disabled={!trimmedName || isDuplicate} className="duo-btn duo-green flex-1 py-4 text-lg">
               Jom Main! 🎮
             </button>
           </div>

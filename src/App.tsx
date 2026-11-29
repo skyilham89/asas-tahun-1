@@ -215,7 +215,10 @@ export default function App() {
             setScreen({ name: 'category' })
           }}
           onCreate={(p) => {
-            setProfiles((prev) => [...prev.filter((x) => x.name !== p.name), p])
+            // Jangan sekali-kali tulis ganti profil sedia ada (elak bintang & lencana hilang).
+            setProfiles((prev) =>
+              prev.some((x) => x.name.trim().toLowerCase() === p.name.trim().toLowerCase()) ? prev : [...prev, p],
+            )
             setActive(p.name)
             setScreen({ name: 'category' })
           }}
