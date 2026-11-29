@@ -5,13 +5,15 @@
 import { JAWI_UNITS } from '../src/data/jawi'
 import { SCIENCE_UNITS } from '../src/data/science'
 import { READING_LEVELS } from '../src/data/reading'
+import { SUBJECT_MODULES } from '../src/data/subjects'
+import { DATA_SETS } from '../src/lib/questionGenerator'
 
 export interface Phrase {
   text: string
   module: string
 }
 
-export function collectPhrases(): { phrases: Phrase[]; bandingCombos: number } {
+export function collectPhrases(): { phrases: Phrase[]; englishPhrases: string[]; bandingCombos: number } {
   const out: Phrase[] = []
   const add = (text: string, module: string) => {
     const t = (text || '').trim()
@@ -28,6 +30,16 @@ export function collectPhrases(): { phrases: Phrase[]; bandingCombos: number } {
   for (const unit of SCIENCE_UNITS) {
     for (const c of unit.learn) add(`${c.title}. ${c.desc}`, 'sains')
     for (const q of unit.questions) if ('speak' in q && q.speak) add(q.speak, 'sains')
+  }
+
+  // --- MODUL SUBJEK GENERIK (Islam, Moral, Kesihatan, Seni, Muzik) ---
+  // Modul Inggeris dilangkau: ia dibaca dengan suara Inggeris peranti, bukan klip Melayu.
+  for (const mod of SUBJECT_MODULES) {
+    if (mod.lang !== 'ms') continue
+    for (const unit of mod.units) {
+      for (const c of unit.learn) add(c.speak ?? `${c.title}. ${c.desc}`, mod.id)
+      for (const q of unit.questions) add(q.speak, mod.id)
+    }
   }
 
   // --- MEMBACA ---
@@ -89,5 +101,27 @@ export function collectPhrases(): { phrases: Phrase[]; bandingCombos: number } {
   for (let n = 0; n <= 100; n++) add(String(n), 'matematik')
   const bandingCombos = 2 * 100 * 99
 
-  return { phrases: out, bandingCombos }
+  // Pecahan
+  add('Berapakah pecahan bahagian yang berwarna?', 'matematik')
+  add('Bentuk ini dibahagi kepada berapa bahagian sama besar?', 'matematik')
+  for (const parts of [2, 4]) add(`Bentuk ini ada ${parts} bahagian. Berapa bahagian ialah separuh?`, 'matematik')
+  // Ukuran & sukatan
+  for (const w of ['panjang', 'pendek']) add(`Pensel mana paling ${w}?`, 'matematik')
+  for (const w of ['banyak', 'sedikit']) add(`Gelas mana berisi air paling ${w}?`, 'matematik')
+  for (const w of ['berat', 'ringan']) add(`Yang mana lebih ${w}?`, 'matematik')
+  // Pengurusan data (piktograf)
+  for (const set of DATA_SETS) for (const it of set.items) add(`Berapa banyak ${it.label.toLowerCase()}?`, 'matematik')
+  for (const w of ['banyak', 'sedikit']) add(`Yang mana paling ${w}?`, 'matematik')
+
+  // --- ENGLISH: dijana dengan suara Inggeris (manifest berasingan) ---
+  const englishPhrases: string[] = []
+  for (const mod of SUBJECT_MODULES) {
+    if (mod.lang !== 'en') continue
+    for (const unit of mod.units) {
+      for (const c of unit.learn) englishPhrases.push((c.speak ?? `${c.title}. ${c.desc}`).trim())
+      for (const q of unit.questions) englishPhrases.push(q.speak.trim())
+    }
+  }
+
+  return { phrases: out, englishPhrases: [...new Set(englishPhrases)].sort(), bandingCombos }
 }

@@ -25,7 +25,7 @@ await build({
 })
 
 const { collectPhrases } = await import(pathToFileURL(tmp).href)
-const { phrases, bandingCombos } = collectPhrases()
+const { phrases, englishPhrases, bandingCombos } = collectPhrases()
 
 // Dedup (teks sama → satu klip). Simpan modul PERTAMA yang menemuinya.
 const seen = new Map()
@@ -39,8 +39,10 @@ const byModule = {}
 for (const { module } of unique) byModule[module] = (byModule[module] || 0) + 1
 
 writeFileSync(join(here, 'phrases.json'), JSON.stringify(unique.map((u) => u.text), null, 0) + '\n')
+// Frasa Inggeris dijana dengan lang='en' ke manifest berasingan (lihat generate-tts.py).
+writeFileSync(join(here, 'phrases-en.json'), JSON.stringify(englishPhrases, null, 0) + '\n')
 
-console.log(`Jumlah teks unik: ${unique.length}`)
+console.log(`Jumlah teks unik: ${unique.length} (+ ${englishPhrases.length} frasa Inggeris)`)
 for (const [m, n] of Object.entries(byModule).sort()) console.log(`  ${m}: ${n}`)
 console.log(`(Matematik "banding" ayat penuh dilangkau: ~${bandingCombos.toLocaleString()} kombinasi)`)
 

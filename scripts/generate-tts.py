@@ -1,43 +1,60 @@
 #!/usr/bin/env python3
 """Jana klip audio MP3 untuk setiap teks sebutan (`speak:`) dalam app.
 
-PERCUMA — guna Google Translate TTS melalui pakej `gTTS` (tiada kunci API /
-akaun diperlukan). Dijalankan SEKALI untuk menghasilkan fail audio statik yang
+PERCUMA, tanpa kunci API — guna suara neural Microsoft Edge melalui pakej
+`edge-tts`. Dijalankan SEKALI untuk menghasilkan fail audio statik yang
 dibundel dengan app. Pada masa larian, app memainkan klip ini jika ada; jika
 tiada (cth soalan matematik dinamik), ia jatuh balik ke TTS peranti.
 
-Guna:  python3 scripts/generate-tts.py
-Pasang:  python3 -m pip install gTTS
+Suara:
+  - Bahasa Melayu  : ms-MY-YasminNeural  → src/data/ttsManifest.json
+  - English        : en-GB-SoniaNeural   → src/data/ttsManifestEn.json
 
-Sifat idempoten: nama fail ialah hash teks, jadi larian semula hanya menjana
-klip baharu dan melangkau yang sedia ada.
+Guna:
+  node scripts/collect-phrases.mjs      # kumpul teks daripada data app
+  python3 scripts/generate-tts.py       # jana klip yang belum ada
+  python3 scripts/generate-tts.py --prune   # + buang klip lama yang tidak dirujuk
+Pasang:  python3 -m pip install edge-tts
+
+Nota: edge-tts guna perkhidmatan "Read Aloud" Edge secara tidak rasmi — ia
+boleh berhenti berfungsi pada masa depan. Klip yang sudah dijana tetap kekal.
+
+Sifat idempoten: nama fail ialah hash (suara + teks), jadi larian semula hanya
+menjana klip baharu, dan menukar suara tidak akan tersalah guna klip lama.
 """
 import os
 import re
+import sys
 import json
-import time
+import asyncio
 import hashlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
 OUT_DIR = os.path.join(ROOT, "public", "tts")
 MANIFEST = os.path.join(ROOT, "src", "data", "ttsManifest.json")
-LANG = "ms"  # Bahasa Melayu
+MANIFEST_EN = os.path.join(ROOT, "src", "data", "ttsManifestEn.json")
+PHRASES_JSON = os.path.join(ROOT, "scripts", "phrases.json")
+PHRASES_EN_JSON = os.path.join(ROOT, "scripts", "phrases-en.json")
+
+VOICE_MS = "ms-MY-YasminNeural"
+VOICE_EN = "en-GB-SoniaNeural"
+RATE = "-5%"  # sedikit perlahan — lebih jelas untuk murid 7 tahun
+CONCURRENCY = 4
 
 # Padan: speak: '....'  (rentetan petik tunggal; benarkan apostrof terpelepas)
 SPEAK_RE = re.compile(r"speak:\s*'((?:[^'\\]|\\.)*)'")
 
 
-PHRASES_JSON = os.path.join(ROOT, "scripts", "phrases.json")
+def load_list(path):
+    with open(path, encoding="utf-8") as fh:
+        return sorted({s.strip() for s in json.load(fh) if s and s.strip()})
 
 
 def collect_phrases():
     # Utamakan senarai yang dijana daripada DATA SEBENAR (scripts/collect-phrases.mjs).
-    # Ini menyeluruh (semua modul + ayat gabungan) berbanding imbasan regex.
     if os.path.exists(PHRASES_JSON):
-        with open(PHRASES_JSON, encoding="utf-8") as fh:
-            items = json.load(fh)
-        return sorted({s.strip() for s in items if s and s.strip()})
+        return load_list(PHRASES_JSON)
 
     # Sandaran: imbas kod untuk `speak: '...'` jika senarai belum dijana.
     phrases = set()
@@ -53,53 +70,84 @@ def collect_phrases():
     return sorted(phrases)
 
 
-def clip_name(phrase):
-    h = hashlib.md5(phrase.encode("utf-8")).hexdigest()[:12]
-    return f"{h}.mp3"
+def clip_name(phrase, voice, prefix=""):
+    h = hashlib.md5(f"{voice}|{phrase}".encode("utf-8")).hexdigest()[:12]
+    return f"{prefix}{h}.mp3"
 
 
-def main():
-    from gtts import gTTS
+async def synth(phrase, voice, path, sem):
+    import edge_tts
 
-    os.makedirs(OUT_DIR, exist_ok=True)
-    phrases = collect_phrases()
-    print(f"Jumpa {len(phrases)} teks sebutan unik.")
-
-    manifest = {}
-    made, skipped, failed = 0, 0, 0
-    for i, phrase in enumerate(phrases, 1):
-        name = clip_name(phrase)
-        path = os.path.join(OUT_DIR, name)
-        manifest[phrase] = name
-        if os.path.exists(path) and os.path.getsize(path) > 0:
-            skipped += 1
-            continue
-        ok = False
+    async with sem:
         for attempt in range(3):
             try:
-                gTTS(phrase, lang=LANG).save(path)
-                ok = True
-                break
+                tmp = path + ".part"
+                await edge_tts.Communicate(phrase, voice, rate=RATE).save(tmp)
+                if os.path.getsize(tmp) == 0:
+                    raise RuntimeError("fail kosong")
+                os.replace(tmp, path)
+                return True
             except Exception as e:  # noqa: BLE001
                 if attempt == 2:
-                    print(f"  GAGAL [{i}/{len(phrases)}] {phrase!r}: {e}")
-                else:
-                    time.sleep(2.0)  # mungkin dihadkan kadar — cuba lagi
-        if ok:
-            made += 1
-            if made % 20 == 0:
-                print(f"  ... {made} klip baharu dijana")
-            time.sleep(0.35)  # elak hadkan kadar
-        else:
-            failed += 1
-            del manifest[phrase]
+                    print(f"  GAGAL {phrase!r}: {e}")
+                    return False
+                await asyncio.sleep(2.0 * (attempt + 1))  # mungkin dihadkan kadar
 
-    with open(MANIFEST, "w", encoding="utf-8") as fh:
+
+async def generate(phrases, voice, manifest_path, prefix):
+    print(f"[{voice}] {len(phrases)} teks sebutan unik.")
+    sem = asyncio.Semaphore(CONCURRENCY)
+    manifest, jobs = {}, []
+    for phrase in phrases:
+        name = clip_name(phrase, voice, prefix)
+        path = os.path.join(OUT_DIR, name)
+        manifest[phrase] = name
+        if not (os.path.exists(path) and os.path.getsize(path) > 0):
+            jobs.append((phrase, path))
+
+    done = 0
+    results = {}
+
+    async def run(phrase, path):
+        nonlocal done
+        results[phrase] = await synth(phrase, voice, path, sem)
+        done += 1
+        if done % 50 == 0:
+            print(f"  ... {done}/{len(jobs)}")
+
+    await asyncio.gather(*(run(p, path) for p, path in jobs))
+    failed = [p for p, ok in results.items() if not ok]
+    for p in failed:
+        del manifest[p]
+
+    with open(manifest_path, "w", encoding="utf-8") as fh:
         json.dump(manifest, fh, ensure_ascii=False, indent=0, sort_keys=True)
 
-    print(f"Siap: {made} baharu, {skipped} dilangkau, {failed} gagal.")
-    print(f"Manifest: {MANIFEST} ({len(manifest)} catatan)")
+    print(f"Siap: {len(jobs) - len(failed)} baharu, {len(phrases) - len(jobs)} dilangkau, {len(failed)} gagal.")
+    print(f"Manifest: {manifest_path} ({len(manifest)} catatan)")
+    return set(manifest.values())
+
+
+def prune(keep):
+    removed = 0
+    for f in os.listdir(OUT_DIR):
+        if f.endswith(".mp3") and f not in keep:
+            os.remove(os.path.join(OUT_DIR, f))
+            removed += 1
+    print(f"Dibuang {removed} klip lama yang tidak dirujuk.")
+
+
+async def main():
+    os.makedirs(OUT_DIR, exist_ok=True)
+    keep = await generate(collect_phrases(), VOICE_MS, MANIFEST, "")
+    if os.path.exists(PHRASES_EN_JSON):
+        keep |= await generate(load_list(PHRASES_EN_JSON), VOICE_EN, MANIFEST_EN, "en-")
+    if "--prune" in sys.argv:
+        prune(keep)
+    # vite.config.ts mengabaikan public/tts daripada pemantau fail (elak muat semula
+    # halaman bagi setiap klip), jadi pelayan dev tidak nampak klip baharu sendiri.
+    print("Nota: mulakan semula `npm run dev` supaya pelayan dev mengenali klip baharu.")
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())
