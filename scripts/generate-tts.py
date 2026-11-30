@@ -8,13 +8,16 @@ tiada (cth soalan matematik dinamik), ia jatuh balik ke TTS peranti.
 
 Suara:
   - Bahasa Melayu  : ms-MY-YasminNeural  → src/data/ttsManifest.json
+  - Suku kata      : gTTS (Google Translate, ms) — suara neural kedengaran
+                     bergegar bagi bunyi sependek ini (diukur: jitter nada
+                     ~3.1% lwn ~1.9% gTTS); senarai dalam scripts/syllables.json
   - English        : en-GB-SoniaNeural   → src/data/ttsManifestEn.json
 
 Guna:
   node scripts/collect-phrases.mjs      # kumpul teks daripada data app
   python3 scripts/generate-tts.py       # jana klip yang belum ada
   python3 scripts/generate-tts.py --prune   # + buang klip lama yang tidak dirujuk
-Pasang:  python3 -m pip install edge-tts
+Pasang:  python3 -m pip install edge-tts gTTS
 
 Nota: edge-tts guna perkhidmatan "Read Aloud" Edge secara tidak rasmi — ia
 boleh berhenti berfungsi pada masa depan. Klip yang sudah dijana tetap kekal.
@@ -36,15 +39,13 @@ MANIFEST = os.path.join(ROOT, "src", "data", "ttsManifest.json")
 MANIFEST_EN = os.path.join(ROOT, "src", "data", "ttsManifestEn.json")
 PHRASES_JSON = os.path.join(ROOT, "scripts", "phrases.json")
 PHRASES_EN_JSON = os.path.join(ROOT, "scripts", "phrases-en.json")
+SYLLABLES_JSON = os.path.join(ROOT, "scripts", "syllables.json")
 
 VOICE_MS = "ms-MY-YasminNeural"
 VOICE_EN = "en-GB-SoniaNeural"
 RATE = "-5%"  # sedikit perlahan — lebih jelas untuk murid 7 tahun
+GTTS_MS = "gtts-ms"  # "suara" untuk suku kata Bahasa Melayu
 CONCURRENCY = 4
-
-# Serpihan yang digubah di TENGAH ayat (lihat speak(parts) dalam audio.ts) —
-# jangan tambah noktah, nanti ayat gubahan terputus.
-COMPOSE_PARTS = {"atau"}
 
 # Padan: speak: '....'  (rentetan petik tunggal; benarkan apostrof terpelepas)
 SPEAK_RE = re.compile(r"speak:\s*'((?:[^'\\]|\\.)*)'")
@@ -74,23 +75,18 @@ def collect_phrases():
     return sorted(phrases)
 
 
-def spoken_text(phrase):
-    """Teks sebenar dihantar ke enjin suara.
-
-    Suku kata / perkataan tunggal (cth "cu", "buku", "Alif") disebut dengan
-    intonasi rata dan terpotong — bunyi seperti robot. Noktah di hujung memberi
-    intonasi menurun seperti hujung ayat, lebih semula jadi (dipilih selepas
-    perbandingan sampel). Nombor dan serpihan gubahan tidak diubah.
-    """
-    if " " not in phrase and phrase.isalpha() and phrase.lower() not in COMPOSE_PARTS:
-        return phrase + "."
-    return phrase
+SYLLABLES = set(load_list(SYLLABLES_JSON)) if os.path.exists(SYLLABLES_JSON) else set()
 
 
 def clip_name(phrase, voice, prefix=""):
-    # Hash teks yang DISEBUT, supaya menukar cara sebutan menjana klip baharu.
-    h = hashlib.md5(f"{voice}|{spoken_text(phrase)}".encode("utf-8")).hexdigest()[:12]
+    h = hashlib.md5(f"{voice}|{phrase}".encode("utf-8")).hexdigest()[:12]
     return f"{prefix}{h}.mp3"
+
+
+def save_gtts(phrase, path):
+    from gtts import gTTS
+
+    gTTS(phrase, lang="ms").save(path)
 
 
 async def synth(phrase, voice, path, sem):
@@ -100,7 +96,11 @@ async def synth(phrase, voice, path, sem):
         for attempt in range(3):
             try:
                 tmp = path + ".part"
-                await edge_tts.Communicate(spoken_text(phrase), voice, rate=RATE).save(tmp)
+                if voice == GTTS_MS:
+                    await asyncio.to_thread(save_gtts, phrase, tmp)
+                    await asyncio.sleep(0.3)  # elak dihadkan kadar oleh Google
+                else:
+                    await edge_tts.Communicate(phrase, voice, rate=RATE).save(tmp)
                 if os.path.getsize(tmp) == 0:
                     raise RuntimeError("fail kosong")
                 os.replace(tmp, path)
@@ -112,28 +112,31 @@ async def synth(phrase, voice, path, sem):
                 await asyncio.sleep(2.0 * (attempt + 1))  # mungkin dihadkan kadar
 
 
-async def generate(phrases, voice, manifest_path, prefix):
-    print(f"[{voice}] {len(phrases)} teks sebutan unik.")
+async def generate(phrases, voice, manifest_path, prefix, syllables=frozenset()):
+    """`syllables` dijana dengan gTTS; selebihnya dengan `voice`."""
+    n_syl = len([p for p in phrases if p in syllables])
+    print(f"[{voice}] {len(phrases)} teks sebutan unik ({n_syl} suku kata guna gTTS).")
     sem = asyncio.Semaphore(CONCURRENCY)
     manifest, jobs = {}, []
     for phrase in phrases:
-        name = clip_name(phrase, voice, prefix)
+        v = GTTS_MS if phrase in syllables else voice
+        name = clip_name(phrase, v, prefix)
         path = os.path.join(OUT_DIR, name)
         manifest[phrase] = name
         if not (os.path.exists(path) and os.path.getsize(path) > 0):
-            jobs.append((phrase, path))
+            jobs.append((phrase, v, path))
 
     done = 0
     results = {}
 
-    async def run(phrase, path):
+    async def run(phrase, v, path):
         nonlocal done
-        results[phrase] = await synth(phrase, voice, path, sem)
+        results[phrase] = await synth(phrase, v, path, sem)
         done += 1
         if done % 50 == 0:
             print(f"  ... {done}/{len(jobs)}")
 
-    await asyncio.gather(*(run(p, path) for p, path in jobs))
+    await asyncio.gather(*(run(p, v, path) for p, v, path in jobs))
     failed = [p for p, ok in results.items() if not ok]
     for p in failed:
         del manifest[p]
@@ -157,7 +160,7 @@ def prune(keep):
 
 async def main():
     os.makedirs(OUT_DIR, exist_ok=True)
-    keep = await generate(collect_phrases(), VOICE_MS, MANIFEST, "")
+    keep = await generate(collect_phrases(), VOICE_MS, MANIFEST, "", SYLLABLES)
     if os.path.exists(PHRASES_EN_JSON):
         keep |= await generate(load_list(PHRASES_EN_JSON), VOICE_EN, MANIFEST_EN, "en-")
     if "--prune" in sys.argv:

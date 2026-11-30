@@ -13,7 +13,12 @@ export interface Phrase {
   module: string
 }
 
-export function collectPhrases(): { phrases: Phrase[]; englishPhrases: string[]; bandingCombos: number } {
+export function collectPhrases(): {
+  phrases: Phrase[]
+  englishPhrases: string[]
+  syllables: string[]
+  bandingCombos: number
+} {
   const out: Phrase[] = []
   const add = (text: string, module: string) => {
     const t = (text || '').trim()
@@ -123,5 +128,21 @@ export function collectPhrases(): { phrases: Phrase[]; englishPhrases: string[];
     }
   }
 
-  return { phrases: out, englishPhrases: [...new Set(englishPhrases)].sort(), bandingCombos }
+  // --- SUKU KATA: dijana dengan gTTS (suara neural bergegar pada bunyi sependek ini) ---
+  const syllables = new Set<string>()
+  for (const lvl of READING_LEVELS) {
+    if (lvl.syllableChart) for (const syl of lvl.syllableChart.flat()) syllables.add(syl.trim())
+    for (const w of lvl.words) for (const syl of w.syllables) syllables.add(syl.trim())
+  }
+  // Bunyi huruf dalam aktiviti "dengar" Jawi (cth "ba", "nga") — satu suku kata.
+  for (const unit of JAWI_UNITS) {
+    for (const q of unit.questions) if (q.kind === 'dengar' && !q.speak.includes(' ')) syllables.add(q.speak.trim())
+  }
+
+  return {
+    phrases: out,
+    englishPhrases: [...new Set(englishPhrases)].sort(),
+    syllables: [...syllables].sort(),
+    bandingCombos,
+  }
 }
