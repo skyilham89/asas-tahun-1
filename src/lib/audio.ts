@@ -54,20 +54,57 @@ if (typeof window !== 'undefined') {
   window.addEventListener('keydown', unlock)
 }
 
+// iPhone/iPad: secara lalai Web Audio disenyapkan oleh suis senyap peranti
+// (berbeza dengan klip suara <audio>). Safari 17+ membenarkan kita meminta
+// sesi "playback" supaya kesan bunyi tetap kedengaran.
+if (typeof navigator !== 'undefined') {
+  try {
+    const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession
+    if (session) session.type = 'playback'
+  } catch {
+    // abaikan — pelayar lain tidak menyokongnya
+  }
+}
+
+/** Kesan bunyi dikuatkan berbanding nilai `gain` asal (diukur: dahulu ~−30 dB, terlalu perlahan). */
+const SFX_BOOST = 3
+
+/**
+ * AudioContext yang baru dicipta melaporkan currentTime = 0 sehingga peranti
+ * audio benar-benar bermula. Bunyi yang dijadualkan pada masa itu sudah "lepas"
+ * apabila jam mula bergerak, lalu senyap — punca ketikan PERTAMA tiada bunyi.
+ * Tunggu sebentar (maks ~200 ms) sehingga jam bergerak.
+ */
+function whenClockRunning(ac: AudioContext, fn: () => void, tries = 0) {
+  if (ac.currentTime > 0 || tries >= 10) {
+    fn()
+    return
+  }
+  setTimeout(() => whenClockRunning(ac, fn, tries + 1), 20)
+}
+
 function tone(freq: number, start: number, duration: number, type: OscillatorType = 'sine', gain = 0.2) {
   const ac = getCtx()
   if (!ac) return
-  const osc = ac.createOscillator()
-  const g = ac.createGain()
-  osc.type = type
-  osc.frequency.setValueAtTime(freq, ac.currentTime + start)
-  g.gain.setValueAtTime(0.0001, ac.currentTime + start)
-  g.gain.exponentialRampToValueAtTime(gain, ac.currentTime + start + 0.02)
-  g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + start + duration)
-  osc.connect(g)
-  g.connect(ac.destination)
-  osc.start(ac.currentTime + start)
-  osc.stop(ac.currentTime + start + duration + 0.02)
+  whenClockRunning(ac, () => {
+    // Sedikit masa hadapan supaya peristiwa tidak jatuh pada masa yang sudah lepas.
+    const t0 = ac.currentTime + 0.015 + start
+    const level = Math.min(1, gain * SFX_BOOST)
+    const osc = ac.createOscillator()
+    const g = ac.createGain()
+    osc.type = type
+    osc.frequency.setValueAtTime(freq, t0)
+    // Serangan pantas, tahan separuh tempoh, kemudian reput — lebih jelas
+    // daripada sampul yang mula pudar serta-merta.
+    g.gain.setValueAtTime(0, t0)
+    g.gain.linearRampToValueAtTime(level, t0 + 0.008)
+    g.gain.setValueAtTime(level, t0 + duration * 0.5)
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + duration)
+    osc.connect(g)
+    g.connect(getMusicOut(ac))
+    osc.start(t0)
+    osc.stop(t0 + duration + 0.02)
+  })
 }
 
 /** Melodi ceria naik — jawapan betul. */
@@ -91,8 +128,9 @@ export function playFinish() {
   tone(1046.5, 0.39, 0.3, 'triangle')
 }
 
+/** Bunyi "pop" ringkas untuk setiap ketikan butang. */
 export function playTap() {
-  tone(660, 0, 0.06, 'square', 0.08)
+  tone(880, 0, 0.1, 'triangle', 0.18)
 }
 
 // ---------------------------------------------------------------------------
