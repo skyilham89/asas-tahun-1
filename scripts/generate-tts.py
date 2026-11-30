@@ -42,6 +42,10 @@ VOICE_EN = "en-GB-SoniaNeural"
 RATE = "-5%"  # sedikit perlahan — lebih jelas untuk murid 7 tahun
 CONCURRENCY = 4
 
+# Serpihan yang digubah di TENGAH ayat (lihat speak(parts) dalam audio.ts) —
+# jangan tambah noktah, nanti ayat gubahan terputus.
+COMPOSE_PARTS = {"atau"}
+
 # Padan: speak: '....'  (rentetan petik tunggal; benarkan apostrof terpelepas)
 SPEAK_RE = re.compile(r"speak:\s*'((?:[^'\\]|\\.)*)'")
 
@@ -70,8 +74,22 @@ def collect_phrases():
     return sorted(phrases)
 
 
+def spoken_text(phrase):
+    """Teks sebenar dihantar ke enjin suara.
+
+    Suku kata / perkataan tunggal (cth "cu", "buku", "Alif") disebut dengan
+    intonasi rata dan terpotong — bunyi seperti robot. Noktah di hujung memberi
+    intonasi menurun seperti hujung ayat, lebih semula jadi (dipilih selepas
+    perbandingan sampel). Nombor dan serpihan gubahan tidak diubah.
+    """
+    if " " not in phrase and phrase.isalpha() and phrase.lower() not in COMPOSE_PARTS:
+        return phrase + "."
+    return phrase
+
+
 def clip_name(phrase, voice, prefix=""):
-    h = hashlib.md5(f"{voice}|{phrase}".encode("utf-8")).hexdigest()[:12]
+    # Hash teks yang DISEBUT, supaya menukar cara sebutan menjana klip baharu.
+    h = hashlib.md5(f"{voice}|{spoken_text(phrase)}".encode("utf-8")).hexdigest()[:12]
     return f"{prefix}{h}.mp3"
 
 
@@ -82,7 +100,7 @@ async def synth(phrase, voice, path, sem):
         for attempt in range(3):
             try:
                 tmp = path + ".part"
-                await edge_tts.Communicate(phrase, voice, rate=RATE).save(tmp)
+                await edge_tts.Communicate(spoken_text(phrase), voice, rate=RATE).save(tmp)
                 if os.path.getsize(tmp) == 0:
                     raise RuntimeError("fail kosong")
                 os.replace(tmp, path)
