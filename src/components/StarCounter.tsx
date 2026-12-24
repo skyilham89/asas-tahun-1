@@ -52,6 +52,7 @@ export function StarCounter({ count }: { count: number }) {
     <>
       <div
         ref={chipRef}
+        role="img"
         aria-label={`${count} bintang`}
         className="duo-chip shrink-0 !gap-1 !px-2.5 text-lg text-[color:var(--color-duo-orange)]"
       >

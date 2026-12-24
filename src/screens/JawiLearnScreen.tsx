@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { getJawiUnit } from '../data/jawi'
 import { speak, playTap, stopSpeaking } from '../lib/audio'
+import { useCardAnnouncement } from '../lib/a11y'
+import { SoundButton } from '../components/SoundButton'
 import { BackButton } from './ProfileScreen'
 
 export function JawiLearnScreen({ level, card: startCard = 0, onCard, onBack }: { level: number; card?: number; onCard: (card: number) => void; onBack: () => void }) {
@@ -13,16 +15,19 @@ export function JawiLearnScreen({ level, card: startCard = 0, onCard, onBack }: 
   // Hentikan bacaan kad lama apabila bertukar kad atau keluar.
   useEffect(() => stopSpeaking, [index])
 
-  if (!unit) return null
+  const card = unit?.learn[index % unit.learn.length]
+  useCardAnnouncement(index, `${card?.title}. ${card?.desc}`)
 
-  const card = unit.learn[index % unit.learn.length]
+  if (!unit || !card) return null
+
 
   return (
     <div className="page page-learn flex min-h-full flex-col gap-5 bg-[color:var(--color-duo-snow)] p-6">
       <div className="flex items-center gap-3">
         <BackButton onClick={onBack} />
-        <div>
-          <h2 className="text-2xl font-extrabold text-slate-700">✍️ {unit.subtitle} · Belajar</h2>
+        <SoundButton />
+        <div className="min-w-0 flex-1">
+          <h1 className="text-2xl font-extrabold text-slate-700">✍️ {unit.subtitle} · Belajar</h1>
           <p className="font-bold text-slate-600">Ketik 🔊 untuk dengar</p>
         </div>
       </div>
@@ -33,11 +38,11 @@ export function JawiLearnScreen({ level, card: startCard = 0, onCard, onBack }: 
       >
         {card.emoji && <div className="text-7xl">{card.emoji}</div>}
         {card.glyph && (
-          <div className="jawi text-7xl font-bold text-[color:var(--color-duo-green-dark)] sm:text-8xl">
+          <div lang="ms-Arab" className="jawi text-7xl font-bold text-[color:var(--color-duo-green-dark)] sm:text-8xl">
             {card.glyph}
           </div>
         )}
-        <h3 className="text-3xl font-extrabold text-slate-800">{card.title}</h3>
+        <h2 className="text-3xl font-extrabold text-slate-800">{card.title}</h2>
         {card.rumi && !card.title.includes(card.rumi) && (
           <div className="text-xl font-extrabold text-[color:var(--color-duo-blue)]">{card.rumi}</div>
         )}

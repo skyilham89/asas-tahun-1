@@ -2,6 +2,32 @@ import { useState } from 'react'
 import type { QuestionVisual, ShapeKind } from '../types'
 import { playTap } from '../lib/audio'
 
+/** Kedudukan jarum dalam perkataan — bukan masa itu sendiri, kerana itulah soalannya. */
+function clockText(hour: number, minute: number) {
+  const h = hour % 12 || 12
+  const short = minute === 0 ? `tepat pada ${h}` : `antara ${h} dan ${(h % 12) + 1}`
+  return `Muka jam. Jarum pendek ${short}. Jarum panjang pada ${minute / 5 || 12}.`
+}
+
+/** Ciri bentuk tanpa menyebut namanya, supaya soalan masih perlu difikirkan. */
+const SHAPE_TEXT: Record<ShapeKind, string> = {
+  bulatan: 'Bentuk rata yang bulat, tiada sisi lurus dan tiada bucu',
+  'segi-tiga': 'Bentuk rata dengan 3 sisi lurus dan 3 bucu',
+  'segi-empat': 'Bentuk rata dengan 4 sisi yang sama panjang dan 4 bucu',
+  'segi-empat-tepat': 'Bentuk rata dengan 4 bucu, 2 sisi panjang dan 2 sisi pendek',
+  bujur: 'Bentuk rata seperti telur, tiada sisi lurus dan tiada bucu',
+  'segi-lima': 'Bentuk rata dengan 5 sisi dan 5 bucu',
+  'segi-enam': 'Bentuk rata dengan 6 sisi dan 6 bucu',
+  bintang: 'Bentuk rata dengan 5 bucu tajam yang menonjol keluar',
+  kubus: 'Bongkah dengan 6 muka yang semuanya sama besar',
+  kuboid: 'Bongkah seperti kotak panjang, 6 muka yang tidak semuanya sama besar',
+  sfera: 'Bongkah bulat seperti bola',
+  kon: 'Bongkah dengan tapak bulat dan satu puncak tajam',
+  silinder: 'Bongkah seperti tin, dengan 2 muka bulat di atas dan di bawah',
+  piramid: 'Bongkah dengan tapak segi empat dan sisi segi tiga yang bertemu di puncak',
+  prisma: 'Bongkah dengan 2 muka segi tiga yang sama di kedua-dua hujung',
+}
+
 /** Lukis muka jam analog dengan SVG. */
 function ClockFace({ hour, minute }: { hour: number; minute: number }) {
   const size = 200
@@ -20,7 +46,7 @@ function ClockFace({ hour, minute }: { hour: number; minute: number }) {
   const hh = hand(hourAngle, r * 0.5)
 
   return (
-    <svg viewBox={`0 0 ${size} ${size}`} className="h-44 w-44 drop-shadow-md sm:h-52 sm:w-52" aria-hidden>
+    <svg viewBox={`0 0 ${size} ${size}`} className="h-44 w-44 drop-shadow-md sm:h-52 sm:w-52" role="img" aria-label={clockText(hour, minute)}>
       <circle cx={c} cy={c} r={r} fill="#fffdf5" stroke="#8b5cf6" strokeWidth="8" />
       {Array.from({ length: 12 }, (_, i) => {
         const a = ((i * 30 - 90) * Math.PI) / 180
@@ -143,7 +169,7 @@ function ShapeDrawing({ shape }: { shape: ShapeKind }) {
   }
 
   return (
-    <svg viewBox="0 0 200 200" className="h-40 w-40 drop-shadow-md sm:h-48 sm:w-48" aria-hidden>
+    <svg viewBox="0 0 200 200" className="h-40 w-40 drop-shadow-md sm:h-48 sm:w-48" role="img" aria-label={SHAPE_TEXT[shape]}>
       {content()}
     </svg>
   )
@@ -180,6 +206,7 @@ function TakeAway({ emoji, total, remove }: { emoji: string; total: number; remo
   return (
     <div className="flex flex-col items-center gap-3">
       <div
+        role="status"
         className={`duo-chip text-center text-sm font-extrabold sm:text-base ${
           done ? 'text-[color:var(--color-duo-green-dark)]' : 'text-slate-600'
         }`}
@@ -191,7 +218,8 @@ function TakeAway({ emoji, total, remove }: { emoji: string; total: number; remo
           <button
             key={i}
             onClick={() => toggle(i)}
-            aria-label={isGone ? 'Pulihkan buah' : 'Buang buah'}
+            aria-label={`Buang ${emoji} ${i + 1} daripada ${total}`}
+            aria-pressed={isGone}
             className={`relative transition-transform active:scale-90 ${
               isGone ? 'opacity-40' : done ? 'animate-bounce-soft' : 'hover:scale-110'
             }`}
@@ -212,13 +240,13 @@ function TakeAway({ emoji, total, remove }: { emoji: string; total: number; remo
 function ItemGroups({ emoji, groups }: { emoji: string; groups: number[] }) {
   return (
     <div className="flex flex-wrap items-center justify-center gap-3 text-4xl sm:text-5xl">
-      <span className="flex flex-wrap justify-center gap-1 rounded-2xl bg-white/60 p-2">
+      <span role="img" aria-label={`${groups[0]} ${emoji}`} className="flex flex-wrap justify-center gap-1 rounded-2xl bg-white/60 p-2">
         {Array.from({ length: groups[0] }, (_, i) => (
           <span key={i}>{emoji}</span>
         ))}
       </span>
       <span className="text-3xl font-black text-slate-600">➕</span>
-      <span className="flex flex-wrap justify-center gap-1 rounded-2xl bg-white/60 p-2">
+      <span role="img" aria-label={`${groups[1]} ${emoji}`} className="flex flex-wrap justify-center gap-1 rounded-2xl bg-white/60 p-2">
         {Array.from({ length: groups[1] }, (_, i) => (
           <span key={i}>{emoji}</span>
         ))}
@@ -231,7 +259,7 @@ function Coin({ sen, label }: { sen: number; label: string }) {
   const color = sen >= 50 ? '#fbbf24' : sen >= 20 ? '#f59e0b' : '#d4d4d8'
   const ring = sen >= 50 ? '#b45309' : sen >= 20 ? '#92400e' : '#71717a'
   return (
-    <svg viewBox="0 0 80 80" className="h-16 w-16 sm:h-20 sm:w-20" aria-label={label}>
+    <svg viewBox="0 0 80 80" className="h-16 w-16 sm:h-20 sm:w-20" role="img" aria-label={label}>
       <circle cx="40" cy="40" r="36" fill={color} stroke={ring} strokeWidth="4" />
       <circle cx="40" cy="40" r="28" fill="none" stroke={ring} strokeWidth="2" opacity="0.6" />
       <text x="40" y="36" textAnchor="middle" fontSize="20" fontWeight="800" fill={ring}>
@@ -264,7 +292,7 @@ function Sequence({ numbers }: { numbers: (number | null)[] }) {
             n === null ? 'animate-bounce-soft bg-yellow-200 text-yellow-700' : 'bg-white text-sky-600'
           }`}
         >
-          {n === null ? '❓' : n}
+          {n === null ? <span role="img" aria-label="nombor yang hilang">❓</span> : n}
         </div>
       ))}
     </div>
@@ -279,7 +307,7 @@ function FractionView({ shape, parts, shaded }: { shape: 'circle' | 'rect'; part
   if (shape === 'rect') {
     const w = 180 / parts
     return (
-      <svg viewBox="0 0 200 110" className="h-32 w-56 sm:h-36 sm:w-64" aria-label={`${shaded} daripada ${parts} bahagian berwarna`}>
+      <svg viewBox="0 0 200 110" className="h-32 w-56 sm:h-36 sm:w-64" role="img" aria-label={`${shaded} daripada ${parts} bahagian berwarna`}>
         {Array.from({ length: parts }, (_, i) => (
           <rect key={i} x={10 + i * w} y={10} width={w} height={90} fill={i < shaded ? fill : empty} stroke={edge} strokeWidth="3" />
         ))}
@@ -299,7 +327,7 @@ function FractionView({ shape, parts, shaded }: { shape: 'circle' | 'rect'; part
     return `M${c} ${c} L${x0} ${y0} A${r} ${r} 0 ${large} 1 ${x1} ${y1} Z`
   }
   return (
-    <svg viewBox="0 0 120 120" className="h-36 w-36 sm:h-44 sm:w-44" aria-label={`${shaded} daripada ${parts} bahagian berwarna`}>
+    <svg viewBox="0 0 120 120" className="h-36 w-36 sm:h-44 sm:w-44" role="img" aria-label={`${shaded} daripada ${parts} bahagian berwarna`}>
       {parts === 1 ? (
         <circle cx={c} cy={c} r={r} fill={shaded ? fill : empty} stroke={edge} strokeWidth="3" />
       ) : (
@@ -317,7 +345,7 @@ function BarsView({ variant, bars }: { variant: 'pencil' | 'glass'; bars: { labe
     return (
       <div className="flex items-end justify-center gap-6">
         {bars.map((b) => (
-          <div key={b.label} className="flex flex-col items-center gap-2">
+          <div key={b.label} role="img" aria-label={`Gelas ${b.label}: air separas ${b.value} daripada 10`} className="flex flex-col items-center gap-2">
             <div className="relative h-32 w-16 overflow-hidden rounded-b-2xl border-4 border-t-0 border-slate-400 bg-white">
               <div
                 className="absolute inset-x-0 bottom-0 bg-[color:var(--color-duo-blue-bright)] opacity-80"
@@ -334,7 +362,7 @@ function BarsView({ variant, bars }: { variant: 'pencil' | 'glass'; bars: { labe
     // Lebar tetap: bekas visual dipusatkan tanpa lebar, jadi peratus perlu rujukan sebenar.
     <div className="flex w-72 flex-col gap-3 sm:w-80">
       {bars.map((b) => (
-        <div key={b.label} className="flex items-center gap-3">
+        <div key={b.label} role="img" aria-label={`Pensel ${b.label}: panjang ${b.value} unit`} className="flex items-center gap-3">
           <span className="w-8 shrink-0 text-2xl font-extrabold text-slate-700">{b.label}</span>
           <div className="flex-1 border-l-4 border-slate-400 pl-0.5">
             <div className="flex items-center" style={{ width: `${b.value * 10}%` }}>
@@ -358,7 +386,7 @@ function Pictograph({ rows }: { rows: { emoji: string; label: string; count: num
       {rows.map((r) => (
         <div key={r.label} className="flex items-center gap-3 border-b border-slate-100 pb-2 last:border-0 last:pb-0">
           <span className="w-20 shrink-0 text-right text-base font-extrabold text-slate-600">{r.label}</span>
-          <span className="flex flex-wrap gap-1 text-2xl sm:text-3xl">
+          <span role="img" aria-label={`${r.count} ${r.emoji}`} className="flex flex-wrap gap-1 text-2xl sm:text-3xl">
             {Array.from({ length: r.count }, (_, i) => (
               <span key={i}>{r.emoji}</span>
             ))}

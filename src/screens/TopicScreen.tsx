@@ -5,7 +5,7 @@ import { BackButton } from './ProfileScreen'
 
 export type QuizMode =
   | { kind: 'topic'; topicId: TopicId }
-  | { kind: 'challenge' }
+  | { kind: 'challenge'; relaxed?: boolean }
 
 export function TopicScreen({
   profile,
@@ -21,9 +21,9 @@ export function TopicScreen({
       <div className="flex items-center gap-3">
         <BackButton onClick={onBack} />
         <div className="flex-1">
-          <h2 className="text-2xl font-extrabold text-slate-700 sm:text-3xl">
+          <h1 className="text-2xl font-extrabold text-slate-700 sm:text-3xl">
             Hai {profile.avatar} {profile.name}!
-          </h2>
+          </h1>
           <p className="font-bold text-slate-600">Pilih tajuk untuk berlatih</p>
         </div>
         <div className="duo-chip text-lg text-[color:var(--color-duo-orange)]">⭐ {profile.stars}</div>
@@ -42,7 +42,7 @@ export function TopicScreen({
               }}
               className={`duo-btn duo-${t.color} animate-pop-in gap-4 p-5 !justify-start text-left`}
             >
-              <span className="text-5xl sm:text-6xl">{t.emoji}</span>
+              <span aria-hidden className="text-5xl sm:text-6xl">{t.emoji}</span>
               <div className="flex-1">
                 <div className="text-xl font-extrabold sm:text-2xl">{t.title}</div>
                 <div className="font-bold text-white">{t.subtitle}</div>
@@ -55,19 +55,34 @@ export function TopicScreen({
         })}
       </div>
 
-      <button
-        onClick={() => {
-          playTap()
-          onStart({ kind: 'challenge' })
-        }}
-        className="duo-btn duo-red animate-pop-in mt-1 gap-3 p-5 !justify-start text-left"
-      >
-        <span className="text-4xl">⏱️</span>
-        <div>
-          <div className="text-xl font-extrabold sm:text-2xl">Cabaran Masa!</div>
-          <div className="font-bold text-white">Berapa banyak boleh jawab dalam 60 saat?</div>
-        </div>
-      </button>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <button
+          onClick={() => {
+            playTap()
+            onStart({ kind: 'challenge' })
+          }}
+          className="duo-btn duo-red animate-pop-in gap-3 p-5 !justify-start text-left"
+        >
+          <span aria-hidden className="text-4xl">⏱️</span>
+          <div>
+            <div className="text-xl font-extrabold sm:text-2xl">Cabaran Masa!</div>
+            <div className="font-bold text-white">Berapa banyak boleh jawab dalam 60 saat?</div>
+          </div>
+        </button>
+        <button
+          onClick={() => {
+            playTap()
+            onStart({ kind: 'challenge', relaxed: true })
+          }}
+          className="duo-btn duo-green animate-pop-in gap-3 p-5 !justify-start text-left"
+        >
+          <span aria-hidden className="text-4xl">🌈</span>
+          <div>
+            <div className="text-xl font-extrabold sm:text-2xl">Cabaran Santai</div>
+            <div className="font-bold text-white">Soalan campuran, tanpa had masa</div>
+          </div>
+        </button>
+      </div>
     </div>
   )
 }

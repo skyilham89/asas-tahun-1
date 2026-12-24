@@ -24,9 +24,9 @@ export function SubjectUnitScreen({
       <div className="flex items-center gap-3">
         <BackButton onClick={onBack} />
         <div className="flex-1">
-          <h2 className="text-2xl font-extrabold text-slate-700 sm:text-3xl">
-            {mod.emoji} {mod.title}
-          </h2>
+          <h1 className="text-2xl font-extrabold text-slate-700 sm:text-3xl">
+            {mod.emoji} <span lang={mod.lang}>{mod.title}</span>
+          </h1>
           <p className="font-bold text-slate-600">
             {unlocked
               ? `${mod.badge.emoji} ${mod.badge.name} — syabas!`
@@ -47,9 +47,9 @@ export function SubjectUnitScreen({
             }}
           >
             <div className="flex flex-1 items-center gap-4">
-              <span className="text-5xl sm:text-6xl">{unit.emoji}</span>
+              <span aria-hidden className="text-5xl sm:text-6xl">{unit.emoji}</span>
               <div>
-                <div className="text-xl font-extrabold sm:text-2xl">{unit.subtitle}</div>
+                <h2 lang={mod.lang} className="text-xl font-extrabold sm:text-2xl">{unit.subtitle}</h2>
                 <div className="font-bold text-white">
                   {unit.title} · {unit.learn.length} kad · {unit.questions.length} soalan
                 </div>
@@ -57,6 +57,7 @@ export function SubjectUnitScreen({
             </div>
             <div className="flex gap-3">
               <button
+                aria-label={`Belajar: ${unit.title}, ${unit.subtitle}`}
                 onClick={() => {
                   playTap()
                   onStart(unit.level, 'belajar')
@@ -66,6 +67,7 @@ export function SubjectUnitScreen({
                 🔎 Belajar
               </button>
               <button
+                aria-label={`Kuiz: ${unit.title}, ${unit.subtitle}`}
                 onClick={() => {
                   playTap()
                   onStart(unit.level, 'kuiz')

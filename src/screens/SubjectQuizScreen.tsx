@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SubjectModule, SubjectQuestion } from '../data/subjects/types'
 import { generateSubjectQuiz, getSubjectUnit, soundDuration } from '../data/subjects'
-import { playCorrect, playNotes, playTap, playWrong, speak, speakEnglish, stopSpeaking } from '../lib/audio'
+import { autoPlay, playCorrect, playNotes, playTap, playWrong, speak, speakEnglish, stopSpeaking } from '../lib/audio'
+import { langOf, useQuizA11y } from '../lib/a11y'
+import { SoundButton } from '../components/SoundButton'
 import { scrollBehavior } from '../lib/motion'
 import { SpeakerButton } from '../components/SpeakerButton'
 import { Confetti } from '../components/Confetti'
@@ -64,10 +66,10 @@ export function SubjectQuizScreen({
     if (!q) return
     const timers: ReturnType<typeof setTimeout>[] = []
     if (q.kind === 'dengar') {
-      timers.push(setTimeout(() => playNotes(q.sound), 350))
-      timers.push(setTimeout(() => say(q.speak), 350 + soundDuration(q.sound) * 1000 + 400))
+      timers.push(setTimeout(() => autoPlay(() => playNotes(q.sound)), 350))
+      timers.push(setTimeout(() => autoPlay(() => say(q.speak)), 350 + soundDuration(q.sound) * 1000 + 400))
     } else {
-      timers.push(setTimeout(() => say(q.speak), 350))
+      timers.push(setTimeout(() => autoPlay(() => say(q.speak)), 350))
     }
     return () => timers.forEach(clearTimeout)
   }, [qi, q, say])
@@ -86,6 +88,7 @@ export function SubjectQuizScreen({
     continueRef.current?.focus({ preventScroll: true })
   }, [status])
 
+  useQuizA11y(qi, status === 'correct' ? 'Betul! Pandai!' : status === 'wrong' ? `Belum tepat. ${q?.solution ?? ''}` : null, status === 'wrong' ? mod.lang : undefined)
   useBackGuard(requestQuit)
 
   if (!q || !unit) return null
@@ -137,8 +140,9 @@ export function SubjectQuizScreen({
       {confirmQuit && <ConfirmQuitDialog onStay={() => setConfirmQuit(false)} onQuit={onQuit} />}
 
       {/* Bar atas */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3">
         <BackButton onClick={requestQuit} />
+        <SoundButton />
         <div className="flex-1">
           <div className="duo-track h-5">
             <div className="duo-fill" style={{ width: `${progressPct}%`, background: 'var(--color-duo-green-bright)' }} />
@@ -150,15 +154,15 @@ export function SubjectQuizScreen({
         </div>
       </div>
 
-      <div className="text-center text-lg font-extrabold text-slate-600">
+      <h1 className="text-center text-lg font-extrabold text-slate-600" lang={mod.lang}>
         {mod.emoji} {unit.subtitle}
-      </div>
+      </h1>
 
       {/* Kad soalan */}
       <div key={qi} className="quiz-card duo-card animate-pop-in flex flex-1 flex-col items-center justify-center gap-5 p-6">
         <div className="flex items-center gap-3">
           <div className="text-center">
-            <h3 className="text-xl font-extrabold text-slate-800 sm:text-2xl">{q.prompt}</h3>
+            <h2 data-question lang={mod.lang} className="text-xl font-extrabold text-slate-800 sm:text-2xl">{q.prompt}</h2>
             {q.hint && <p className="mt-1 text-base font-bold text-slate-500">{q.hint}</p>}
           </div>
           <SpeakerButton text={q.speak} onSpeak={say} />
@@ -174,13 +178,13 @@ export function SubjectQuizScreen({
           </button>
         )}
         {q.kind === 'pilih' && q.glyph && (
-          <div className={`text-7xl font-bold text-slate-800 sm:text-8xl ${mod.glyphClass ?? ''}`}>{q.glyph}</div>
+          <div lang={langOf(q.glyph, mod.lang)} className={`text-7xl font-bold text-slate-800 sm:text-8xl ${mod.glyphClass ?? ''}`}>{q.glyph}</div>
         )}
         {q.kind === 'pilih' && q.image && <div className="text-7xl sm:text-8xl">{q.image}</div>}
         {q.kind === 'sort' && (
           <div className="flex flex-col items-center gap-1">
             <div className="text-7xl sm:text-8xl">{q.image}</div>
-            <div className="max-w-sm text-center text-xl font-extrabold text-slate-600">{q.itemLabel}</div>
+            <div className="max-w-sm text-center text-xl font-extrabold text-slate-600" lang={mod.lang}>{q.itemLabel}</div>
           </div>
         )}
 
@@ -202,6 +206,7 @@ export function SubjectQuizScreen({
             return (
               <button
                 key={choice}
+                lang={langOf(choice, mod.lang)}
                 onClick={() => {
                   playTap()
                   answer(choice)
@@ -227,7 +232,7 @@ export function SubjectQuizScreen({
           <div className="text-center text-xl font-extrabold text-[color:var(--color-duo-red-dark)]">Cuba lagi lain kali! 💪</div>
           <div className="flex items-center justify-center gap-2 rounded-2xl bg-white p-3">
             <span className="text-2xl">💡</span>
-            <p className="text-lg font-semibold text-slate-700">{q.solution}</p>
+            <p lang={mod.lang} className="text-lg font-semibold text-slate-700">{q.solution}</p>
           </div>
           <button
             ref={continueRef}

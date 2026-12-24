@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { getWritingUnit, WRITING_HINT, WRITING_PRAISE } from '../data/writing'
-import { playCorrect, playTap, speak, stopSpeaking } from '../lib/audio'
+import { autoPlay, playCorrect, playTap, speak, stopSpeaking } from '../lib/audio'
+import { useCardAnnouncement } from '../lib/a11y'
+import { SoundButton } from '../components/SoundButton'
 import { scrollBehavior } from '../lib/motion'
 import { TraceBoard } from '../components/TraceBoard'
 import { BackButton } from './ProfileScreen'
@@ -22,7 +24,7 @@ export function WritingLearnScreen({ level, card = 0, onCard, onBack }: { level:
 
   useEffect(() => {
     if (!item) return
-    const t = setTimeout(() => speak(item.speak), 350)
+    const t = setTimeout(() => autoPlay(() => speak(item.speak)), 350)
     const row = pickerRef.current
     const btn = row?.children[index] as HTMLElement | undefined
     if (row && btn) row.scrollTo({ left: btn.offsetLeft - row.clientWidth / 2 + btn.clientWidth / 2, behavior: scrollBehavior() })
@@ -32,6 +34,8 @@ export function WritingLearnScreen({ level, card = 0, onCard, onBack }: { level:
       stopSpeaking()
     }
   }, [item, index])
+
+  useCardAnnouncement(index, item?.title ?? '')
 
   if (!unit || !item) return null
 
@@ -52,7 +56,7 @@ export function WritingLearnScreen({ level, card = 0, onCard, onBack }: { level:
     playCorrect()
     setFinished(true)
     setDoneIds((ids) => (ids.includes(item!.id) ? ids : [...ids, item!.id]))
-    praiseTimer.current = setTimeout(() => speak(WRITING_PRAISE), 600)
+    praiseTimer.current = setTimeout(() => autoPlay(() => speak(WRITING_PRAISE)), 600)
   }
 
   const isLast = index >= unit.items.length - 1
@@ -61,15 +65,16 @@ export function WritingLearnScreen({ level, card = 0, onCard, onBack }: { level:
     <div className="page page-learn flex min-h-full flex-col gap-4 bg-[color:var(--color-duo-snow)] p-5">
       <div className="flex items-center gap-3">
         <BackButton onClick={onBack} />
+        <SoundButton />
         <div className="min-w-0 flex-1">
-          <h2 className="text-xl font-extrabold text-slate-700 sm:text-2xl">✏️ {unit.subtitle}</h2>
+          <h1 className="text-xl font-extrabold text-slate-700 sm:text-2xl">✏️ {unit.subtitle}</h1>
           <p className="font-bold text-slate-600">
             Siap {doneIds.length}/{unit.items.length}
           </p>
         </div>
       </div>
 
-      <div ref={pickerRef} className="relative flex shrink-0 gap-2 overflow-x-auto pb-2">
+      <div ref={pickerRef} className="relative -mx-2 -mt-2 flex shrink-0 gap-2 overflow-x-auto p-2">
         {unit.items.map((it, i) => {
           const isDone = doneIds.includes(it.id)
           return (
@@ -80,7 +85,7 @@ export function WritingLearnScreen({ level, card = 0, onCard, onBack }: { level:
               aria-current={i === index}
               className={`duo-btn h-12 min-w-12 shrink-0 px-3 text-xl ${i === index ? 'duo-blue' : isDone ? 'duo-green' : 'duo-white'}`}
             >
-              <span className={unit.jawi ? 'jawi !leading-none' : ''}>{it.label}</span>
+              <span lang={unit.jawi ? 'ms-Arab' : undefined} className={unit.jawi ? 'jawi !leading-none' : ''}>{it.label}</span>
             </button>
           )
         })}
@@ -88,9 +93,9 @@ export function WritingLearnScreen({ level, card = 0, onCard, onBack }: { level:
 
       <div className="trace-card duo-card flex flex-1 flex-col items-center justify-center gap-3 p-4">
         <div className="flex items-center gap-2 text-center">
-          {unit.jawi && <span className="jawi text-4xl font-bold !leading-tight text-slate-800">{item.label}</span>}
+          {unit.jawi && <span lang="ms-Arab" className="jawi text-4xl font-bold !leading-tight text-slate-800">{item.label}</span>}
           <div>
-            <h3 className="text-2xl font-extrabold text-slate-800">{item.title}</h3>
+            <h2 className="text-2xl font-extrabold text-slate-800">{item.title}</h2>
             {item.example && <p className="text-lg font-bold text-slate-600">{item.example}</p>}
           </div>
           {item.emoji && <span className="text-4xl">{item.emoji}</span>}
@@ -105,7 +110,7 @@ export function WritingLearnScreen({ level, card = 0, onCard, onBack }: { level:
             demo={demo}
             label={item.title}
             onComplete={complete}
-            onMistake={() => speak(WRITING_HINT)}
+            onMistake={() => autoPlay(() => speak(WRITING_HINT))}
           />
         </div>
 

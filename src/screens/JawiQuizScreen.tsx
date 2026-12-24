@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { generateJawiQuiz, getJawiUnit, type JawiQuestion } from '../data/jawi'
-import { playCorrect, playWrong, playTap, speak, stopSpeaking } from '../lib/audio'
+import { autoPlay, playCorrect, playWrong, playTap, speak, stopSpeaking } from '../lib/audio'
+import { useQuizA11y } from '../lib/a11y'
+import { SoundButton } from '../components/SoundButton'
 import { scrollBehavior } from '../lib/motion'
 import { SpeakerButton } from '../components/SpeakerButton'
 import { Confetti } from '../components/Confetti'
@@ -56,7 +58,7 @@ export function JawiQuizScreen({
     setStatus('answering')
     setSelected(null)
     if (!q) return
-    const t = setTimeout(() => speak(q.speak), 350)
+    const t = setTimeout(() => autoPlay(() => speak(q.speak)), 350)
     return () => clearTimeout(t)
   }, [qi, q])
 
@@ -76,6 +78,7 @@ export function JawiQuizScreen({
     continueRef.current?.focus({ preventScroll: true })
   }, [status])
 
+  useQuizA11y(qi, status === 'correct' ? 'Betul! Pandai!' : status === 'wrong' ? `Belum tepat. ${q?.solution ?? ''}` : null)
   useBackGuard(requestQuit)
 
   if (!q || !unit) return null
@@ -130,8 +133,9 @@ export function JawiQuizScreen({
       {confirmQuit && <ConfirmQuitDialog onStay={() => setConfirmQuit(false)} onQuit={onQuit} />}
 
       {/* Bar atas */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3">
         <BackButton onClick={requestQuit} />
+        <SoundButton />
         <div className="flex-1">
           <div className="duo-track h-5">
             <div className="duo-fill" style={{ width: `${progressPct}%`, background: 'var(--color-duo-green-bright)' }} />
@@ -143,12 +147,12 @@ export function JawiQuizScreen({
         </div>
       </div>
 
-      <div className="text-center text-lg font-extrabold text-slate-600">✍️ {unit.subtitle}</div>
+      <h1 className="text-center text-lg font-extrabold text-slate-600">✍️ {unit.subtitle}</h1>
 
       {/* Kad soalan */}
       <div key={qi} className="quiz-card duo-card animate-pop-in flex flex-1 flex-col items-center justify-center gap-5 p-6">
         <div className="flex items-center gap-3">
-          <h3 className="text-center text-xl font-extrabold text-slate-800">{q.prompt}</h3>
+          <h2 data-question className="text-center text-xl font-extrabold text-slate-800">{q.prompt}</h2>
           <SpeakerButton text={q.speak} />
         </div>
 
@@ -251,6 +255,7 @@ function JawiChoiceGrid({
               onPick(choice)
             }}
             disabled={status !== 'answering'}
+            lang="ms-Arab"
             className={`jawi px-4 py-5 text-5xl font-bold sm:text-6xl ${cls}`}
           >
             {choice}
@@ -278,7 +283,7 @@ function AsingCard({
   return (
     <>
       <div className="flex flex-col items-center gap-1">
-        <div className="jawi text-8xl font-bold text-[color:var(--color-duo-green-dark)]">{q.letter}</div>
+        <div lang="ms-Arab" className="jawi text-8xl font-bold text-[color:var(--color-duo-green-dark)]">{q.letter}</div>
         <div className="text-xl font-extrabold text-slate-600">{q.rumi}</div>
       </div>
       <div className="quiz-answers grid w-full max-w-md grid-cols-2 gap-3">
@@ -368,7 +373,7 @@ function SambungCard({
       </div>
 
       {/* Ruang jawapan (RTL) */}
-      <div className="jawi flex min-h-[5rem] w-full max-w-md items-center justify-center rounded-3xl border-4 border-dashed border-[color:var(--color-duo-swan)] bg-[color:var(--color-duo-snow)] px-4 text-6xl font-bold text-slate-800 sm:text-7xl">
+      <div lang="ms-Arab" aria-live="polite" className="jawi flex min-h-[5rem] w-full max-w-md items-center justify-center rounded-3xl border-4 border-dashed border-[color:var(--color-duo-swan)] bg-[color:var(--color-duo-snow)] px-4 text-6xl font-bold text-slate-800 sm:text-7xl">
         {assembled || <span className="text-3xl text-slate-300">…</span>}
       </div>
 
@@ -381,6 +386,7 @@ function SambungCard({
               key={id}
               onClick={() => pick(id)}
               disabled={used || status !== 'answering'}
+              lang="ms-Arab"
               className={`jawi px-5 py-4 text-5xl font-bold sm:text-6xl ${
                 used ? 'rounded-2xl bg-slate-100 text-slate-300' : 'duo-btn duo-green'
               }`}

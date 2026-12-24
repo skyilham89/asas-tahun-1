@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Badge, Profile } from './types'
 import { TOPICS } from './data/topics'
 import { READING_BADGE } from './data/reading'
@@ -6,6 +6,7 @@ import { SCIENCE_BADGE } from './data/science'
 import { JAWI_BADGE } from './data/jawi'
 import { changeProfiles, getActiveName, loadProfiles, onProfilesChanged, setActiveName } from './lib/storage'
 import { stopSpeaking } from './lib/audio'
+import { focusHeading, useFocusRescue } from './lib/a11y'
 import { restoreScreen, useScreenHistory } from './lib/screenHistory'
 import { isActivity, nextAfterResult, sameActivity, type Activity } from './lib/activity'
 import { HomeScreen } from './screens/HomeScreen'
@@ -130,6 +131,20 @@ export default function App() {
     return stopSpeaking
   }, [screen])
 
+  // Skrin baharu: namakan tab dan pindahkan fokus ke tajuk supaya pembaca skrin
+  // mengumumkannya. Muatan pertama dibiarkan bermula dari atas seperti biasa.
+  useFocusRescue()
+  const focusedScreen = useRef(screen)
+  useEffect(() => {
+    // Menu menyapa pemain dengan nama; jangan letakkan nama murid pada tab & sejarah pelayar.
+    const title =
+      screen.name === 'category' ? 'Menu' : screen.name === 'topics' ? 'Matematik' : document.querySelector('main h1')?.textContent?.trim()
+    document.title = !title || screen.name === 'home' ? 'Asas Tahun 1 🎉' : `${title} | Asas Tahun 1`
+    if (focusedScreen.current === screen) return
+    focusedScreen.current = screen
+    focusHeading()
+  }, [screen])
+
   useEffect(() => onProfilesChanged(() => setProfiles(loadProfiles())), [])
 
   useEffect(() => {
@@ -250,7 +265,15 @@ export default function App() {
     })
   }
 
+  return (
+    <>
+      <main className="h-full">{renderScreen()}</main>
+      <div id="pengumuman" role="status" aria-live="assertive" className="sr-only" />
+    </>
+  )
+
   // ---- Rendering mengikut skrin ----
+  function renderScreen() {
   switch (screen.name) {
     case 'home':
       return <HomeScreen onStart={() => setScreen({ name: 'profiles' })} />
@@ -613,5 +636,6 @@ export default function App() {
         />
       )
     }
+  }
   }
 }

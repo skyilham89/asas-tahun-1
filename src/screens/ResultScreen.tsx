@@ -37,8 +37,8 @@ export function ResultScreen({
     <div className="relative flex min-h-full flex-col items-center justify-center gap-6 bg-gradient-to-b from-sky-50 to-white p-6 text-center">
       {good && <Confetti />}
 
-      <div className="animate-bounce-soft text-7xl sm:text-8xl">{face}</div>
-      <h2 className="text-3xl font-extrabold text-slate-700 sm:text-4xl">{message}</h2>
+      <div aria-hidden className="animate-bounce-soft text-7xl sm:text-8xl">{face}</div>
+      <h1 className="text-3xl font-extrabold text-slate-700 sm:text-4xl">{message}</h1>
 
       <div className="duo-card flex flex-col items-center gap-3 p-7">
         <p className="text-xl font-bold text-slate-600">Markah kamu</p>

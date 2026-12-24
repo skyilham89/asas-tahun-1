@@ -22,9 +22,9 @@ export function JawiUnitScreen({
       <div className="flex items-center gap-3">
         <BackButton onClick={onBack} />
         <div className="flex-1">
-          <h2 className="text-2xl font-extrabold text-slate-700 sm:text-3xl">
-            ✍️ Jawi <span className="jawi text-2xl text-[color:var(--color-duo-green-dark)]">جاوي</span>
-          </h2>
+          <h1 className="text-2xl font-extrabold text-slate-700 sm:text-3xl">
+            ✍️ Jawi <span lang="ms-Arab" className="jawi text-2xl text-[color:var(--color-duo-green-dark)]">جاوي</span>
+          </h1>
           <p className="font-bold text-slate-600">
             {unlocked
               ? `${JAWI_BADGE.emoji} ${JAWI_BADGE.name} — syabas!`
@@ -45,14 +45,15 @@ export function JawiUnitScreen({
             }}
           >
             <div className="flex flex-1 items-center gap-4">
-              <span className="text-5xl sm:text-6xl">{unit.emoji}</span>
+              <span aria-hidden className="text-5xl sm:text-6xl">{unit.emoji}</span>
               <div>
-                <div className="text-xl font-extrabold sm:text-2xl">{unit.title}</div>
+                <h2 className="text-xl font-extrabold sm:text-2xl">{unit.title}</h2>
                 <div className="font-bold text-white">{unit.subtitle}</div>
               </div>
             </div>
             <div className="flex gap-3">
               <button
+                aria-label={`Belajar: ${unit.title}, ${unit.subtitle}`}
                 onClick={() => {
                   playTap()
                   onStart(unit.level, 'belajar')
@@ -62,6 +63,7 @@ export function JawiUnitScreen({
                 🔎 Belajar
               </button>
               <button
+                aria-label={`Kuiz: ${unit.title}, ${unit.subtitle}`}
                 onClick={() => {
                   playTap()
                   onStart(unit.level, 'kuiz')

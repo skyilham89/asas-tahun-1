@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { generateReadingQuiz, type ReadingQuestion } from '../lib/readingGenerator'
 import { getReadingLevel } from '../data/reading'
-import { playCorrect, playWrong, playTap, speak, stopSpeaking } from '../lib/audio'
+import { autoPlay, playCorrect, playWrong, playTap, speak, stopSpeaking } from '../lib/audio'
+import { useQuizA11y } from '../lib/a11y'
+import { SoundButton } from '../components/SoundButton'
 import { scrollBehavior } from '../lib/motion'
 import { syllableColor } from '../components/SyllableWord'
 import { SpeakerButton } from '../components/SpeakerButton'
@@ -68,12 +70,12 @@ export function ReadingQuizScreen({
   useEffect(() => {
     if (!q) return
     if (q.kind === 'dengar') {
-      const t = setTimeout(() => speak(q.syllable), 350)
+      const t = setTimeout(() => autoPlay(() => speak(q.syllable)), 350)
       return () => clearTimeout(t)
     }
     if (q.kind === 'kefahaman') {
       const text = `${q.passage.sentences.join(' ')} ${q.passage.questions[q.qIndex].q}`
-      const t = setTimeout(() => speak(text), 350)
+      const t = setTimeout(() => autoPlay(() => speak(text)), 350)
       return () => clearTimeout(t)
     }
   }, [qi, q])
@@ -91,6 +93,7 @@ export function ReadingQuizScreen({
     continueRef.current?.focus({ preventScroll: true })
   }, [status])
 
+  useQuizA11y(qi, status === 'correct' ? 'Betul! Pandai!' : status === 'wrong' ? `Belum tepat. ${solutionText(q)}` : null)
   useBackGuard(requestQuit)
 
   if (!q || !data) return null
@@ -174,8 +177,9 @@ export function ReadingQuizScreen({
       {confirmQuit && <ConfirmQuitDialog onStay={() => setConfirmQuit(false)} onQuit={onQuit} />}
 
       {/* Bar atas */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3">
         <BackButton onClick={requestQuit} />
+        <SoundButton />
         <div className="flex-1">
           <div className="duo-track h-5">
             <div className="duo-fill" style={{ width: `${progressPct}%`, background: 'var(--color-duo-purple-bright)' }} />
@@ -187,9 +191,9 @@ export function ReadingQuizScreen({
         </div>
       </div>
 
-      <div className="text-center text-lg font-extrabold text-slate-600">
+      <h1 className="text-center text-lg font-extrabold text-slate-600">
         📖 {data.title}
-      </div>
+      </h1>
 
       {/* Kad soalan */}
       <div key={qi} className="quiz-card duo-card animate-pop-in flex flex-1 flex-col items-center justify-center gap-5 p-6">
@@ -315,7 +319,7 @@ function SusunCard({
 }) {
   return (
     <>
-      <h3 className="text-center text-xl font-extrabold text-slate-800">Susun suku kata menjadi perkataan yang betul:</h3>
+      <h2 data-question className="text-center text-xl font-extrabold text-slate-800">Susun suku kata menjadi perkataan yang betul:</h2>
       <div className="flex items-center gap-3">
         <div className="text-7xl">{q.word.image}</div>
         <SpeakerButton text={q.word.word} />
@@ -327,6 +331,7 @@ function SusunCard({
           <button
             key={i}
             onClick={() => onRemove(i)}
+            aria-label={trayIdx === null ? `Petak ${i + 1}, kosong` : `Petak ${i + 1}, ${q.shuffled[trayIdx]}. Ketik untuk keluarkan`}
             disabled={locked}
             className={`flex h-16 w-20 items-center justify-center rounded-2xl border-4 border-dashed text-3xl font-extrabold shadow-inner transition active:scale-95 ${
               trayIdx === null ? 'border-slate-300 bg-slate-50' : 'border-fuchsia-300 bg-fuchsia-50'
@@ -372,7 +377,7 @@ function PilihCard({
 }) {
   return (
     <>
-      <h3 className="text-center text-xl font-extrabold text-slate-800">Pilih perkataan yang betul:</h3>
+      <h2 data-question className="text-center text-xl font-extrabold text-slate-800">Pilih perkataan yang betul:</h2>
       <div className="text-8xl">{q.word.image}</div>
       <ChoiceGrid choices={q.choices} answer={q.word.word} selected={selected} status={status} onPick={onPick} />
     </>
@@ -392,12 +397,12 @@ function HilangCard({
 }) {
   return (
     <>
-      <h3 className="text-center text-xl font-extrabold text-slate-800">Cari suku kata yang hilang:</h3>
+      <h2 data-question className="text-center text-xl font-extrabold text-slate-800">Cari suku kata yang hilang:</h2>
       <div className="text-7xl">{q.word.image}</div>
       <div className="flex items-center gap-1 text-5xl sm:text-6xl">
         {q.word.syllables.map((syl, i) =>
           i === q.missingIndex ? (
-            <span key={i} className="mx-1 flex h-14 w-16 items-center justify-center rounded-2xl bg-yellow-200 text-3xl text-yellow-600 shadow-inner">
+            <span key={i} className="mx-1 flex h-14 w-16 items-center justify-center rounded-2xl bg-yellow-200 text-3xl text-yellow-600 shadow-inner" role="img" aria-label="suku kata yang hilang">
               ❓
             </span>
           ) : (
@@ -425,7 +430,7 @@ function DengarCard({
 }) {
   return (
     <>
-      <h3 className="text-center text-xl font-extrabold text-slate-800">Dengar, kemudian pilih suku kata yang betul 👂</h3>
+      <h2 data-question className="text-center text-xl font-extrabold text-slate-800">Dengar, kemudian pilih suku kata yang betul 👂</h2>
       <button
         onClick={() => speak(q.syllable)}
         className="duo-btn duo-red h-24 w-24 !rounded-full text-5xl"
@@ -464,7 +469,7 @@ function KefahamanCard({
           </p>
         ))}
       </div>
-      <h3 className="text-center text-xl font-extrabold text-slate-800">{question.q}</h3>
+      <h2 data-question className="text-center text-xl font-extrabold text-slate-800">{question.q}</h2>
       <ChoiceGrid choices={question.choices} answer={question.answer} selected={selected} status={status} onPick={onPick} />
     </>
   )

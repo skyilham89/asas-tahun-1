@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { getWritingUnit, maxTraceMistakes, pickWritingItems } from '../data/writing'
-import { playCorrect, playTap, playWrong, speak, stopSpeaking } from '../lib/audio'
+import { autoPlay, playCorrect, playTap, playWrong, speak, stopSpeaking } from '../lib/audio'
+import { useQuizA11y } from '../lib/a11y'
+import { SoundButton } from '../components/SoundButton'
 import { scrollBehavior } from '../lib/motion'
 import { TraceBoard } from '../components/TraceBoard'
 import { SpeakerButton } from '../components/SpeakerButton'
@@ -48,7 +50,7 @@ export function WritingQuizScreen({
 
   useEffect(() => {
     if (!item) return
-    const t = setTimeout(() => speak(item.speak), 350)
+    const t = setTimeout(() => autoPlay(() => speak(item.speak)), 350)
     return () => clearTimeout(t)
   }, [item])
 
@@ -67,6 +69,7 @@ export function WritingQuizScreen({
     retryRef.current?.focus({ preventScroll: true })
   }, [status])
 
+  useQuizA11y(`${qi}-${attempt}`, status === 'good' ? 'Cantik tulisan kamu!' : status === 'retry' ? 'Hampir! Ikut garisan perlahan-lahan.' : null)
   useBackGuard(requestQuit)
 
   if (!unit || !item) return null
@@ -120,8 +123,9 @@ export function WritingQuizScreen({
         />
       )}
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3">
         <BackButton onClick={requestQuit} />
+        <SoundButton />
         <div className="duo-track h-5 flex-1">
           <div className="duo-fill" style={{ width: `${((qi + (status !== 'tracing' && status !== 'retry' ? 1 : 0)) / items.length) * 100}%` }} />
         </div>
@@ -131,12 +135,13 @@ export function WritingQuizScreen({
         </div>
       </div>
 
+      <h1 className="sr-only">✏️ {unit.subtitle}</h1>
       <div key={qi} className="quiz-card trace-card duo-card animate-pop-in flex flex-1 flex-col items-center justify-center gap-4 p-4">
         <div className="flex items-center gap-3">
           <div className="text-center">
-            <h3 className="text-2xl font-extrabold text-slate-800">
+            <h2 data-question className="text-2xl font-extrabold text-slate-800">
               {item.title} {item.emoji}
-            </h3>
+            </h2>
             <p className="font-bold text-slate-600">Tulis dengan jari kamu</p>
           </div>
           <SpeakerButton text={item.speak} />

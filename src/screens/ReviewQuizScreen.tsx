@@ -3,7 +3,9 @@ import type { Profile } from '../types'
 import { buildReviewSession, findWriting, subjectLabel, type ReviewItem } from '../lib/review'
 import { maxTraceMistakes } from '../data/writing'
 import { soundDuration } from '../data/subjects'
-import { playCorrect, playNotes, playTap, playWrong, speak, speakEnglish, stopSpeaking } from '../lib/audio'
+import { autoPlay, playCorrect, playNotes, playTap, playWrong, speak, speakEnglish, stopSpeaking } from '../lib/audio'
+import { langOf, useQuizA11y } from '../lib/a11y'
+import { SoundButton } from '../components/SoundButton'
 import { scrollBehavior } from '../lib/motion'
 import { QuestionVisualView } from '../components/Visuals'
 import { syllableColor } from '../components/SyllableWord'
@@ -59,10 +61,10 @@ export function ReviewQuizScreen({
     const timers: ReturnType<typeof setTimeout>[] = []
     if (q.body.kind === 'sound') {
       const { notes } = q.body
-      timers.push(setTimeout(() => playNotes(notes), 350))
-      timers.push(setTimeout(say, 750 + soundDuration(notes) * 1000))
+      timers.push(setTimeout(() => autoPlay(() => playNotes(notes)), 350))
+      timers.push(setTimeout(() => autoPlay(say), 750 + soundDuration(notes) * 1000))
     } else {
-      timers.push(setTimeout(say, 350))
+      timers.push(setTimeout(() => autoPlay(say), 350))
     }
     return () => timers.forEach(clearTimeout)
   }, [q, say])
@@ -82,6 +84,7 @@ export function ReviewQuizScreen({
     continueRef.current?.focus({ preventScroll: true })
   }, [status])
 
+  useQuizA11y(qi, status === 'correct' ? 'Betul! Pandai!' : status === 'wrong' ? `Belum tepat. ${q?.solution ?? ''}` : null, status === 'wrong' ? q?.lang : undefined)
   useBackGuard(requestQuit)
 
   if (!q) return null
@@ -154,8 +157,9 @@ export function ReviewQuizScreen({
         />
       )}
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3">
         <BackButton onClick={requestQuit} />
+        <SoundButton />
         <div className="duo-track h-5 flex-1">
           <div className="duo-fill" style={{ width: `${((qi + (status !== 'answering' ? 1 : 0)) / total) * 100}%`, background: 'var(--color-duo-yellow)' }} />
         </div>
@@ -165,6 +169,7 @@ export function ReviewQuizScreen({
         </div>
       </div>
 
+      <h1 className="sr-only">Ulang Kaji Harian</h1>
       <div className="flex flex-wrap items-center justify-center gap-2 text-lg font-extrabold text-slate-600">
         {subjectLabel(q.subject)}
         {q.retry && <span className="rounded-full bg-[color:var(--color-duo-yellow)] px-3 py-1 text-sm text-slate-700">💪 Cuba lagi</span>}
@@ -173,7 +178,7 @@ export function ReviewQuizScreen({
       <div key={qi} className="quiz-card duo-card animate-pop-in flex flex-1 flex-col items-center justify-center gap-5 p-5">
         <div className="flex items-center gap-3">
           <div className="text-center">
-            <h3 className="text-xl font-extrabold text-slate-800 sm:text-2xl">{q.prompt}</h3>
+            <h2 data-question lang={q.lang} className="text-xl font-extrabold text-slate-800 sm:text-2xl">{q.prompt}</h2>
             {q.hint && <p className="mt-1 text-base font-bold text-slate-600">{q.hint}</p>}
           </div>
           {body.kind !== 'listen' && <SpeakerButton text={q.speak} onSpeak={say} />}
@@ -182,9 +187,9 @@ export function ReviewQuizScreen({
         {body.kind === 'visual' && body.visual.kind !== 'none' && <QuestionVisualView visual={body.visual} />}
         {body.kind === 'picture' && (
           <div className="flex flex-col items-center gap-1">
-            {body.glyph && <div className={`text-7xl font-bold text-slate-800 ${body.glyphClass ?? ''}`}>{body.glyph}</div>}
+            {body.glyph && <div lang={langOf(body.glyph, q.lang, q.subject === 'jawi' ? 'ms-Arab' : 'ar')} className={`text-7xl font-bold text-slate-800 ${body.glyphClass ?? ''}`}>{body.glyph}</div>}
             {body.image && <div className="text-7xl sm:text-8xl">{body.image}</div>}
-            {body.caption && <div className="max-w-sm text-center text-xl font-extrabold text-slate-600">{body.caption}</div>}
+            {body.caption && <div className="max-w-sm text-center text-xl font-extrabold text-slate-600" lang={q.lang}>{body.caption}</div>}
           </div>
         )}
         {body.kind === 'sound' && (
@@ -217,7 +222,7 @@ export function ReviewQuizScreen({
             <div className="flex items-center gap-1 text-5xl font-extrabold">
               {body.syllables.map((s, i) =>
                 i === body.missing ? (
-                  <span key={i} className="mx-1 flex h-14 w-16 items-center justify-center rounded-2xl bg-yellow-200 text-3xl">
+                  <span key={i} className="mx-1 flex h-14 w-16 items-center justify-center rounded-2xl bg-yellow-200 text-3xl" role="img" aria-label="suku kata yang hilang">
                     ❓
                   </span>
                 ) : (
@@ -270,6 +275,7 @@ export function ReviewQuizScreen({
               return (
                 <button
                   key={choice}
+                  lang={langOf(choice, q.lang, q.jawiChoices ? 'ms-Arab' : 'ar')}
                   onClick={() => {
                     playTap()
                     pick(choice)
@@ -295,7 +301,7 @@ export function ReviewQuizScreen({
           <div className="text-center text-xl font-extrabold text-[color:var(--color-duo-red-dark)]">Tak apa, kita cuba lagi nanti! 💪</div>
           <div className="flex items-center justify-center gap-2 rounded-2xl bg-white p-3">
             <span className="text-2xl">💡</span>
-            <p className="text-lg font-semibold text-slate-700">{q.solution}</p>
+            <p lang={q.lang} className="text-lg font-semibold text-slate-700">{q.solution}</p>
           </div>
           <button
             ref={continueRef}

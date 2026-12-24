@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { getReadingLevel } from '../data/reading'
 import { speak, playTap, stopSpeaking } from '../lib/audio'
+import { useCardAnnouncement } from '../lib/a11y'
+import { SoundButton } from '../components/SoundButton'
 import { SyllableWord } from '../components/SyllableWord'
 import { BackButton } from './ProfileScreen'
 
@@ -14,13 +16,16 @@ export function ReadingLearnScreen({ level, card = 0, onCard, onBack }: { level:
   // Hentikan bacaan kad lama apabila bertukar kad atau keluar.
   useEffect(() => stopSpeaking, [index])
 
+  useCardAnnouncement(index, data?.passages ? data.passages[index % data.passages.length].sentences.join(' ') : (data?.words[index % data.words.length]?.word ?? ''))
+
   if (!data) return null
 
   const header = (
     <div className="flex items-center gap-3">
       <BackButton onClick={onBack} />
-      <div>
-        <h2 className="text-2xl font-extrabold text-slate-700">📖 {data.title} · Belajar</h2>
+      <SoundButton />
+      <div className="min-w-0 flex-1">
+        <h1 className="text-2xl font-extrabold text-slate-700">📖 {data.title} · Belajar</h1>
         <p className="font-bold text-slate-600">{data.subtitle}</p>
       </div>
     </div>

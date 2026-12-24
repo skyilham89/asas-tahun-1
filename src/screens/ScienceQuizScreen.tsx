@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { generateScienceQuiz, getScienceUnit, type ScienceQuestion } from '../data/science'
-import { playCorrect, playWrong, playTap, speak, stopSpeaking } from '../lib/audio'
+import { autoPlay, playCorrect, playWrong, playTap, speak, stopSpeaking } from '../lib/audio'
+import { useQuizA11y } from '../lib/a11y'
+import { SoundButton } from '../components/SoundButton'
 import { scrollBehavior } from '../lib/motion'
 import { SpeakerButton } from '../components/SpeakerButton'
 import { Confetti } from '../components/Confetti'
@@ -56,7 +58,7 @@ export function ScienceQuizScreen({
     setStatus('answering')
     setSelected(null)
     if (!q) return
-    const t = setTimeout(() => speak(q.speak), 350)
+    const t = setTimeout(() => autoPlay(() => speak(q.speak)), 350)
     return () => clearTimeout(t)
   }, [qi, q])
 
@@ -95,6 +97,7 @@ export function ScienceQuizScreen({
     return { letterOf, choices, answerLetter: letterOf[q.targetIndex] }
   }, [qi, q])
 
+  useQuizA11y(qi, status === 'correct' ? 'Betul! Pandai!' : status === 'wrong' ? `Belum tepat. ${q?.solution ?? ''}` : null)
   useBackGuard(requestQuit)
 
   if (!q || !unit) return null
@@ -151,8 +154,9 @@ export function ScienceQuizScreen({
       {confirmQuit && <ConfirmQuitDialog onStay={() => setConfirmQuit(false)} onQuit={onQuit} />}
 
       {/* Bar atas */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3">
         <BackButton onClick={requestQuit} />
+        <SoundButton />
         <div className="flex-1">
           <div className="duo-track h-5">
             <div className="duo-fill" style={{ width: `${progressPct}%`, background: 'var(--color-duo-green-bright)' }} />
@@ -164,12 +168,12 @@ export function ScienceQuizScreen({
         </div>
       </div>
 
-      <div className="text-center text-lg font-extrabold text-slate-600">🔬 {unit.subtitle}</div>
+      <h1 className="text-center text-lg font-extrabold text-slate-600">🔬 {unit.subtitle}</h1>
 
       {/* Kad soalan */}
       <div key={qi} className="quiz-card duo-card animate-pop-in flex flex-1 flex-col items-center justify-center gap-5 p-6">
         <div className="flex items-center gap-3">
-          <h3 className="text-center text-xl font-extrabold text-slate-800">{q.prompt}</h3>
+          <h2 data-question className="text-center text-xl font-extrabold text-slate-800">{q.prompt}</h2>
           <SpeakerButton text={q.speak} />
         </div>
 
@@ -298,7 +302,7 @@ export function LabelCard({
       </p>
 
       {/* Gambar rajah dengan penanda berhuruf */}
-      <div className="label-diagram relative mx-auto h-60 w-60 rounded-3xl bg-[color:var(--color-duo-snow)] sm:h-64 sm:w-64">
+      <div role="img" aria-label={diagramText(q, letterOf)} className="label-diagram relative mx-auto h-60 w-60 rounded-3xl bg-[color:var(--color-duo-snow)] sm:h-64 sm:w-64">
         {q.diagram === 'plant' ? (
           <PlantDiagram />
         ) : q.diagram === 'bird' ? (
@@ -360,6 +364,18 @@ export function LabelCard({
       </div>
     </>
   )
+}
+
+/** Kedudukan setiap huruf dalam perkataan, untuk murid yang tidak dapat melihat gambar. */
+function diagramText(q: Extract<ScienceQuestion, { kind: 'label' }>, letterOf: string[]) {
+  const order = (axis: 'x' | 'y') =>
+    q.parts
+      .map((p, i) => ({ at: p[axis], letter: letterOf[i] }))
+      .sort((a, b) => a.at - b.at)
+      .map((p) => p.letter)
+      .join(', ')
+  const subject = q.diagram === 'plant' ? 'pokok bunga' : q.diagram === 'bird' ? 'burung menghadap ke kiri' : q.subject
+  return `Gambar ${subject}. Huruf dari atas ke bawah: ${order('y')}. Dari kiri ke kanan: ${order('x')}.`
 }
 
 // Rajah burung ringkas menghadap kiri — paruh (kiri), kepak (tengah) & ekor

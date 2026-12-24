@@ -6,6 +6,41 @@
 import ttsManifest from '../data/ttsManifest.json'
 import ttsManifestEn from '../data/ttsManifestEn.json'
 
+// ---------------------------------------------------------------------------
+// Senyap: matikan bacaan automatik & kesan bunyi (pilihan diingat pada peranti).
+// ---------------------------------------------------------------------------
+const MUTED_KEY = 'matematik-t1:muted'
+const mutedListeners = new Set<() => void>()
+let muted = false
+try {
+  muted = localStorage.getItem(MUTED_KEY) === '1'
+} catch {
+  // Storan dihalang — bermula dengan bunyi.
+}
+
+export const isMuted = () => muted
+
+export function setMuted(value: boolean) {
+  muted = value
+  if (value) stopSpeaking()
+  try {
+    localStorage.setItem(MUTED_KEY, value ? '1' : '0')
+  } catch {
+    // Pilihan hanya kekal sehingga app ditutup.
+  }
+  mutedListeners.forEach((fn) => fn())
+}
+
+export function onMutedChanged(fn: () => void): () => void {
+  mutedListeners.add(fn)
+  return () => mutedListeners.delete(fn)
+}
+
+/** Bunyi yang bermula SENDIRI (bukan kerana butang dengar ditekan) mesti melalui ini. */
+export function autoPlay(play: () => void) {
+  if (!muted) play()
+}
+
 let ctx: AudioContext | null = null
 
 function getCtx(): AudioContext | null {
@@ -84,6 +119,7 @@ function whenClockRunning(ac: AudioContext, fn: () => void, tries = 0) {
 }
 
 function tone(freq: number, start: number, duration: number, type: OscillatorType = 'sine', gain = 0.2) {
+  if (muted) return
   const ac = getCtx()
   if (!ac) return
   whenClockRunning(ac, () => {

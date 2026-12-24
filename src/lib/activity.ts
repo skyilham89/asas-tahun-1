@@ -31,7 +31,9 @@ export interface ActivityInfo {
 export function describeActivity(a: Activity): ActivityInfo | null {
   if (a.name === 'quiz') {
     if (a.mode.kind === 'challenge')
-      return { emoji: '⏱️', subject: 'Matematik', title: 'Cabaran Masa', color: 'red', isQuiz: true, cards: 0 }
+      return a.mode.relaxed
+        ? { emoji: '🌈', subject: 'Matematik', title: 'Cabaran Santai', color: 'green', isQuiz: true, cards: 0 }
+        : { emoji: '⏱️', subject: 'Matematik', title: 'Cabaran Masa', color: 'red', isQuiz: true, cards: 0 }
     const t = getTopic(a.mode.topicId)
     return t ? { emoji: t.emoji, subject: 'Matematik', title: t.title, color: t.color, isQuiz: true, cards: 0 } : null
   }

@@ -22,9 +22,9 @@ export function WritingUnitScreen({
       <div className="flex items-center gap-3">
         <BackButton onClick={onBack} />
         <div className="flex-1">
-          <h2 className="text-2xl font-extrabold text-slate-700 sm:text-3xl">
+          <h1 className="text-2xl font-extrabold text-slate-700 sm:text-3xl">
             ✏️ Menulis
-          </h2>
+          </h1>
           <p className="font-bold text-slate-600">
             {unlocked
               ? `${WRITING_BADGE.emoji} ${WRITING_BADGE.name} — syabas!`
@@ -45,9 +45,9 @@ export function WritingUnitScreen({
             }}
           >
             <div className="flex flex-1 items-center gap-4">
-              <span className="text-5xl sm:text-6xl">{unit.emoji}</span>
+              <span aria-hidden className="text-5xl sm:text-6xl">{unit.emoji}</span>
               <div>
-                <div className="text-xl font-extrabold sm:text-2xl">{unit.subtitle}</div>
+                <h2 className="text-xl font-extrabold sm:text-2xl">{unit.subtitle}</h2>
                 <div className="font-bold text-white">
                   {unit.title} · {unit.items.length} latihan
                 </div>
@@ -55,6 +55,7 @@ export function WritingUnitScreen({
             </div>
             <div className="flex gap-3">
               <button
+                aria-label={`Latihan: ${unit.title}, ${unit.subtitle}`}
                 onClick={() => {
                   playTap()
                   onStart(unit.level, 'latihan')
@@ -64,6 +65,7 @@ export function WritingUnitScreen({
                 ✏️ Latihan
               </button>
               <button
+                aria-label={`Cabaran: ${unit.title}, ${unit.subtitle}`}
                 onClick={() => {
                   playTap()
                   onStart(unit.level, 'cabaran')

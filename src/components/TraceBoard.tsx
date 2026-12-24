@@ -203,7 +203,7 @@ export function TraceBoard({
 
   const ink = (s: Sampled, idx: number, color: string, key: string) =>
     s.kind === 'dot' ? (
-      <circle key={key} cx={s.pts[0].x} cy={s.pts[0].y} r={6} fill={color} />
+      <circle key={key} cx={s.pts[0].x} cy={s.pts[0].y} r={5.5} fill={color} />
     ) : (
       <path
         key={key}
@@ -248,23 +248,29 @@ export function TraceBoard({
           />
         ))}
 
-      {/* Bentuk penuh sebagai panduan */}
-      {strokes.map((s, i) =>
-        s.kind === 'dot' ? (
-          <circle key={i} cx={s.pts[0].x} cy={s.pts[0].y} r={6} fill="#dfe3e8" />
-        ) : (
-          <path key={i} d={s.d} fill="none" stroke="#dfe3e8" strokeWidth={11} strokeLinecap="round" strokeLinejoin="round" />
+      {/* Bentuk penuh sebagai panduan: saluran cerah bertepi gelap, supaya bentuknya
+          jelas (kontras tepi >= 3:1) dan dakwat menonjol di dalamnya. */}
+      {[
+        { color: '#7c8798', grow: 2 },
+        { color: '#eef1f5', grow: 0 },
+      ].map(({ color, grow }) =>
+        strokes.map((s, i) =>
+          s.kind === 'dot' ? (
+            <circle key={`${color}-${i}`} cx={s.pts[0].x} cy={s.pts[0].y} r={5.5 + grow / 2} fill={color} />
+          ) : (
+            <path key={`${color}-${i}`} d={s.d} fill="none" stroke={color} strokeWidth={10 + grow} strokeLinecap="round" strokeLinejoin="round" />
+          ),
         ),
       )}
 
       {/* Dakwat murid */}
-      {strokes.slice(0, pos.stroke).map((s, i) => ink(s, s.pts.length - 1, 'var(--color-duo-green-bright)', `siap-${i}`))}
-      {active?.kind === 'line' && pos.idx > 0 && ink(active, pos.idx, 'var(--color-duo-blue-bright)', 'aktif')}
+      {strokes.slice(0, pos.stroke).map((s, i) => ink(s, s.pts.length - 1, 'var(--color-duo-green)', `siap-${i}`))}
+      {active?.kind === 'line' && pos.idx > 0 && ink(active, pos.idx, 'var(--color-duo-blue)', 'aktif')}
 
       {/* Arah goresan semasa */}
       {guided && !pen && active?.kind === 'line' && (
         <g pointerEvents="none">
-          <path d={active.d} fill="none" stroke="#94a3b8" strokeWidth={1} strokeDasharray="3 3" />
+          <path d={active.d} fill="none" stroke="#64748b" strokeWidth={1} strokeDasharray="3 3" />
           {[0.25, 0.55, 0.85].map((f) => {
             const i = Math.round((active.pts.length - 1) * f)
             if (i <= pos.idx + 4 || active.len < 20) return null
@@ -277,7 +283,7 @@ export function TraceBoard({
                 d="M-3 -3.2 L2 0 L-3 3.2"
                 transform={`translate(${b.x} ${b.y}) rotate(${deg})`}
                 fill="none"
-                stroke="#64748b"
+                stroke="#334155"
                 strokeWidth={1.8}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -301,8 +307,8 @@ export function TraceBoard({
       {/* Tunjuk cara */}
       {pen && (
         <g pointerEvents="none">
-          {strokes.slice(0, pen.stroke).map((s, i) => ink(s, s.pts.length - 1, 'var(--color-duo-orange-bright)', `demo-${i}`))}
-          {ink(strokes[pen.stroke], pen.idx, 'var(--color-duo-orange-bright)', 'demo-aktif')}
+          {strokes.slice(0, pen.stroke).map((s, i) => ink(s, s.pts.length - 1, 'var(--color-duo-orange)', `demo-${i}`))}
+          {ink(strokes[pen.stroke], pen.idx, 'var(--color-duo-orange)', 'demo-aktif')}
           {penAt && <circle cx={penAt.x} cy={penAt.y} r={7} fill="var(--color-duo-orange-dark)" stroke="#fff" strokeWidth={2} />}
         </g>
       )}

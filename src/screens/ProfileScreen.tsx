@@ -2,9 +2,24 @@ import { useState } from 'react'
 import type { Profile } from '../types'
 import { createProfile } from '../lib/storage'
 import { playTap } from '../lib/audio'
+import { focusHeading } from '../lib/a11y'
 import { DeleteProfileDialog } from '../components/DeleteProfileDialog'
 
-const AVATARS = ['🦁', '🐯', '🐶', '🐱', '🐵', '🐼', '🦊', '🐸', '🦄', '🐢', '🐥', '🐙']
+const AVATAR_NAMES: Record<string, string> = {
+  '🦁': 'Singa',
+  '🐯': 'Harimau',
+  '🐶': 'Anjing',
+  '🐱': 'Kucing',
+  '🐵': 'Monyet',
+  '🐼': 'Panda',
+  '🦊': 'Musang',
+  '🐸': 'Katak',
+  '🦄': 'Unikorn',
+  '🐢': 'Kura-kura',
+  '🐥': 'Anak ayam',
+  '🐙': 'Sotong kurita',
+}
+const AVATARS = Object.keys(AVATAR_NAMES)
 
 export function ProfileScreen({
   profiles,
@@ -45,7 +60,7 @@ export function ProfileScreen({
     <div className="page flex min-h-full flex-col gap-6 bg-[color:var(--color-duo-snow)] p-6">
       <div className="flex items-center gap-3">
         <BackButton onClick={onBack} />
-        <h2 className="flex-1 text-2xl font-extrabold text-slate-700 sm:text-3xl">Siapa main hari ini?</h2>
+        <h1 className="flex-1 text-2xl font-extrabold text-slate-700 sm:text-3xl">Siapa main hari ini?</h1>
         {!creating && profiles.length > 0 && (
           <button
             onClick={() => {
@@ -83,7 +98,7 @@ export function ProfileScreen({
                       setConfirmName(p.name)
                     }}
                     aria-label={`Padam ${p.name}`}
-                    className="absolute -right-2 -top-2 flex h-10 w-10 items-center justify-center rounded-full bg-[color:var(--color-duo-red)] text-xl text-white shadow-lg ring-4 ring-white transition active:scale-90"
+                    className="absolute -right-2 -top-2 flex h-11 w-11 items-center justify-center rounded-full bg-[color:var(--color-duo-red)] text-xl text-white shadow-lg ring-4 ring-white transition active:scale-90"
                   >
                     🗑️
                   </button>
@@ -123,12 +138,13 @@ export function ProfileScreen({
             placeholder="Contoh: Aisyah"
             maxLength={20}
             autoFocus
+            autoComplete="nickname"
             aria-invalid={isDuplicate}
             aria-describedby={isDuplicate ? 'name-error' : undefined}
-            className={`rounded-2xl border-2 px-4 py-3 text-xl font-bold text-slate-700 outline-none ${
+            className={`rounded-2xl border-2 px-4 py-3 text-xl font-bold text-slate-700 placeholder:text-slate-500 ${
               isDuplicate
                 ? 'border-[color:var(--color-duo-red)] focus:border-[color:var(--color-duo-red-dark)]'
-                : 'border-[color:var(--color-duo-swan)] focus:border-[color:var(--color-duo-blue)]'
+                : 'border-slate-500 focus:border-[color:var(--color-duo-blue)]'
             }`}
           />
           {isDuplicate && (
@@ -137,12 +153,14 @@ export function ProfileScreen({
             </p>
           )}
 
-          <p className="text-lg font-bold text-slate-700">Pilih haiwan kamu:</p>
-          <div className="grid grid-cols-6 gap-2">
+          <p id="avatar-label" className="text-lg font-bold text-slate-700">Pilih haiwan kamu:</p>
+          <div role="group" aria-labelledby="avatar-label" className="avatar-grid grid grid-cols-6 gap-2">
             {AVATARS.map((a) => (
               <button
                 key={a}
                 onClick={() => setAvatar(a)}
+                aria-label={AVATAR_NAMES[a]}
+                aria-pressed={avatar === a}
                 className={`rounded-2xl p-2 text-3xl transition active:scale-90 ${
                   avatar === a ? 'scale-110 bg-sky-100 ring-4 ring-[color:var(--color-duo-blue)]' : 'bg-slate-100'
                 }`}
@@ -158,6 +176,7 @@ export function ProfileScreen({
                 onClick={() => {
                   playTap()
                   setCreating(false)
+                  setTimeout(focusHeading)
                 }}
                 className="duo-btn duo-white flex-1 py-4 text-lg"
               >

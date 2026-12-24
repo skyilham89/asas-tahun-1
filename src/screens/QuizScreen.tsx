@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Question, TopicId } from '../types'
 import { generateQuestion, generateRandomQuestion } from '../lib/questionGenerator'
 import { getTopic } from '../data/topics'
-import { playCorrect, playWrong, playTap, speak, stopSpeaking } from '../lib/audio'
+import { autoPlay, playCorrect, playWrong, playTap, speak, stopSpeaking } from '../lib/audio'
+import { useQuizA11y } from '../lib/a11y'
+import { SoundButton } from '../components/SoundButton'
 import { scrollBehavior } from '../lib/motion'
 import { QuestionVisualView } from '../components/Visuals'
 import { SpeakerButton } from '../components/SpeakerButton'
@@ -77,7 +79,8 @@ export function QuizScreen({
   const correctRef = useRef(0)
 
   const topic = mode.kind === 'topic' ? getTopic(mode.topicId) : undefined
-  const isChallenge = mode.kind === 'challenge'
+  // Cabaran Santai: soalan campuran yang sama, tanpa had masa.
+  const isTimed = mode.kind === 'challenge' && !mode.relaxed
 
   const finish = useCallback(() => {
     stopSpeaking()
@@ -86,21 +89,21 @@ export function QuizScreen({
 
   // Baca soalan secara automatik untuk murid yang belum lancar membaca.
   useEffect(() => {
-    const t = setTimeout(() => speak(question.speak, question.speakParts), 350)
+    const t = setTimeout(() => autoPlay(() => speak(question.speak, question.speakParts)), 350)
     return () => clearTimeout(t)
   }, [question])
 
   // Pemasa untuk Mod Cabaran Masa.
   useEffect(() => {
     // Jeda pemasa semasa dialog "Berhenti main?" dibuka.
-    if (!isChallenge || confirmQuit) return
+    if (!isTimed || confirmQuit) return
     if (timeLeft <= 0) {
       finish()
       return
     }
     const id = setTimeout(() => setTimeLeft((t) => t - 1), 1000)
     return () => clearTimeout(id)
-  }, [isChallenge, timeLeft, finish, confirmQuit])
+  }, [isTimed, timeLeft, finish, confirmQuit])
 
   // Pastikan panel maklum balas & butang "Teruskan" kelihatan pada skrin kecil.
   useEffect(() => {
@@ -111,6 +114,7 @@ export function QuizScreen({
     continueRef.current?.focus({ preventScroll: true })
   }, [status])
 
+  useQuizA11y(question, status === 'correct' ? 'Betul! Syabas!' : status === 'wrong' ? `Belum tepat. Jawapan betul: ${question.answer}. ${question.solution}` : null)
   useBackGuard(requestQuit)
 
   function requestQuit() {
@@ -129,7 +133,7 @@ export function QuizScreen({
   }, [])
 
   function goNext(answeredCount: number) {
-    if (!isChallenge && answeredCount >= TOPIC_QUESTIONS) {
+    if (!isTimed && answeredCount >= TOPIC_QUESTIONS) {
       finish()
       return
     }
@@ -167,7 +171,7 @@ export function QuizScreen({
     }
   }
 
-  const progressPct = isChallenge
+  const progressPct = isTimed
     ? (timeLeft / CHALLENGE_SECONDS) * 100
     : (answered / TOPIC_QUESTIONS) * 100
 
@@ -177,22 +181,23 @@ export function QuizScreen({
       {confirmQuit && <ConfirmQuitDialog onStay={() => setConfirmQuit(false)} onQuit={onQuit} />}
 
       {/* Bar atas */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3">
         <BackButton onClick={requestQuit} />
+        <SoundButton />
         <div className="flex-1">
           <div className="duo-track h-5">
             <div
               className="duo-fill"
               style={{
                 width: `${Math.max(0, progressPct)}%`,
-                transition: isChallenge ? 'width 1s linear' : undefined,
-                background: isChallenge ? 'var(--color-duo-red-bright)' : 'var(--color-duo-green-bright)',
+                transition: isTimed ? 'width 1s linear' : undefined,
+                background: isTimed ? 'var(--color-duo-red-bright)' : 'var(--color-duo-green-bright)',
               }}
             />
           </div>
         </div>
         <StarCounter count={correctRef.current} />
-        {isChallenge ? (
+        {isTimed ? (
           <div className={`duo-chip text-lg ${timeLeft <= 10 ? 'animate-wiggle border-[color:var(--color-duo-red)] text-[color:var(--color-duo-red)]' : 'text-[color:var(--color-duo-red)]'}`}>
             ⏱️ {timeLeft}s
           </div>
@@ -204,9 +209,9 @@ export function QuizScreen({
       </div>
 
       <div className="flex items-center justify-center gap-2 text-center">
-        <span className="text-xl font-extrabold text-slate-600">
-          {topic ? `${topic.emoji} ${topic.title}` : '⏱️ Cabaran Masa'}
-        </span>
+        <h1 className="text-xl font-extrabold text-slate-600">
+          {topic ? `${topic.emoji} ${topic.title}` : isTimed ? '⏱️ Cabaran Masa' : '🌈 Cabaran Santai'}
+        </h1>
         {streak >= 2 && (
           <span className="animate-pop-in rounded-full bg-[color:var(--color-duo-orange)] px-3 py-1 text-sm font-extrabold text-white">🔥 {streak} berturut!</span>
         )}
@@ -215,7 +220,7 @@ export function QuizScreen({
       {/* Kad soalan */}
       <div key={answered} className="quiz-card duo-card animate-pop-in flex flex-1 flex-col items-center justify-center gap-5 p-6">
         <div className="flex items-center gap-3">
-          <h3 className="text-center text-2xl font-extrabold text-slate-800 sm:text-3xl">{question.prompt}</h3>
+          <h2 data-question className="text-center text-2xl font-extrabold text-slate-800 sm:text-3xl">{question.prompt}</h2>
           <SpeakerButton text={question.speak} parts={question.speakParts} />
         </div>
 

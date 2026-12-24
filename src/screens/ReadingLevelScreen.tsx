@@ -22,7 +22,7 @@ export function ReadingLevelScreen({
       <div className="flex items-center gap-3">
         <BackButton onClick={onBack} />
         <div className="flex-1">
-          <h2 className="text-2xl font-extrabold text-slate-700 sm:text-3xl">📖 Membaca</h2>
+          <h1 className="text-2xl font-extrabold text-slate-700 sm:text-3xl">📖 Membaca</h1>
           <p className="font-bold text-slate-600">
             {unlocked
               ? `${READING_BADGE.emoji} ${READING_BADGE.name} — syabas!`
@@ -43,14 +43,15 @@ export function ReadingLevelScreen({
             }}
           >
             <div className="flex flex-1 items-center gap-4">
-              <span className="text-5xl sm:text-6xl">{lvl.emoji}</span>
+              <span aria-hidden className="text-5xl sm:text-6xl">{lvl.emoji}</span>
               <div>
-                <div className="text-xl font-extrabold sm:text-2xl">{lvl.title}</div>
+                <h2 className="text-xl font-extrabold sm:text-2xl">{lvl.title}</h2>
                 <div className="font-bold text-white">{lvl.subtitle}</div>
               </div>
             </div>
             <div className="flex gap-3">
               <button
+                aria-label={`Belajar: ${lvl.title}, ${lvl.subtitle}`}
                 onClick={() => {
                   playTap()
                   onStart(lvl.level, 'belajar')
@@ -60,6 +61,7 @@ export function ReadingLevelScreen({
                 📖 Belajar
               </button>
               <button
+                aria-label={`Kuiz: ${lvl.title}, ${lvl.subtitle}`}
                 onClick={() => {
                   playTap()
                   onStart(lvl.level, 'kuiz')
