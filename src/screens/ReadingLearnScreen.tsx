@@ -4,9 +4,12 @@ import { speak, playTap, stopSpeaking } from '../lib/audio'
 import { SyllableWord } from '../components/SyllableWord'
 import { BackButton } from './ProfileScreen'
 
-export function ReadingLearnScreen({ level, onBack }: { level: number; onBack: () => void }) {
+export function ReadingLearnScreen({ level, card = 0, onCard, onBack }: { level: number; card?: number; onCard: (card: number) => void; onBack: () => void }) {
   const data = getReadingLevel(level)
-  const [index, setIndex] = useState(0)
+  const [index, setIndex] = useState(card)
+
+  // Ingat kad semasa untuk "Sambung belajar".
+  useEffect(() => onCard(index), [index])
 
   // Hentikan bacaan kad lama apabila bertukar kad atau keluar.
   useEffect(() => stopSpeaking, [index])
@@ -26,7 +29,7 @@ export function ReadingLearnScreen({ level, onBack }: { level: number; onBack: (
   // --- Peringkat 1: carta suku kata ---
   if (data.syllableChart) {
     return (
-      <div className="flex min-h-full flex-col gap-5 bg-[color:var(--color-duo-snow)] p-6">
+      <div className="page page-learn flex min-h-full flex-col gap-5 bg-[color:var(--color-duo-snow)] p-6">
         {header}
         <p className="text-center text-lg font-bold text-slate-600">Ketik mana-mana petak untuk dengar bunyinya 👂</p>
         <div className="flex flex-col items-center gap-2">
@@ -53,9 +56,9 @@ export function ReadingLearnScreen({ level, onBack }: { level: number; onBack: (
     const passage = data.passages[index % data.passages.length]
     const full = passage.sentences.join(' ')
     return (
-      <div className="flex min-h-full flex-col gap-5 bg-[color:var(--color-duo-snow)] p-6">
+      <div className="page page-learn flex min-h-full flex-col gap-5 bg-[color:var(--color-duo-snow)] p-6">
         {header}
-        <div className="duo-card flex flex-1 flex-col items-center justify-center gap-5 p-6">
+        <div className="learn-card duo-card flex flex-1 flex-col items-center justify-center gap-5 p-6">
           <div className="text-7xl">{passage.image}</div>
           <div className="space-y-2 text-center">
             {passage.sentences.map((s, i) => (
@@ -81,9 +84,9 @@ export function ReadingLearnScreen({ level, onBack }: { level: number; onBack: (
   // --- Peringkat 2–4: perkataan bergambar ---
   const word = data.words[index % data.words.length]
   return (
-    <div className="flex min-h-full flex-col gap-5 bg-[color:var(--color-duo-snow)] p-6">
+    <div className="page page-learn flex min-h-full flex-col gap-5 bg-[color:var(--color-duo-snow)] p-6">
       {header}
-      <div className="duo-card flex flex-1 flex-col items-center justify-center gap-6 p-6">
+      <div className="learn-card duo-card flex flex-1 flex-col items-center justify-center gap-6 p-6">
         <div className="text-8xl">{word.image}</div>
         <SyllableWord syllables={word.syllables} className="gap-1 text-5xl sm:text-6xl" />
         <p className="text-sm font-semibold text-slate-500">Ketik setiap suku kata untuk dengar</p>
@@ -110,7 +113,7 @@ function Nav({ index, total, onPrev, onNext }: { index: number; total: number; o
           onPrev()
         }}
         disabled={index === 0}
-        className="duo-btn duo-white px-6 py-3 text-lg"
+        className="duo-btn duo-white whitespace-nowrap px-4 py-3 text-base sm:px-6 sm:text-lg"
       >
         ⬅️ Sebelum
       </button>
@@ -123,7 +126,7 @@ function Nav({ index, total, onPrev, onNext }: { index: number; total: number; o
           onNext()
         }}
         disabled={index >= total - 1}
-        className="duo-btn duo-white px-6 py-3 text-lg"
+        className="duo-btn duo-white whitespace-nowrap px-4 py-3 text-base sm:px-6 sm:text-lg"
       >
         Seterusnya ➡️
       </button>

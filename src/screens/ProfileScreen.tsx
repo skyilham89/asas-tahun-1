@@ -42,7 +42,7 @@ export function ProfileScreen({
   }
 
   return (
-    <div className="flex min-h-full flex-col gap-6 bg-[color:var(--color-duo-snow)] p-6">
+    <div className="page flex min-h-full flex-col gap-6 bg-[color:var(--color-duo-snow)] p-6">
       <div className="flex items-center gap-3">
         <BackButton onClick={onBack} />
         <h2 className="flex-1 text-2xl font-extrabold text-slate-700 sm:text-3xl">Siapa main hari ini?</h2>

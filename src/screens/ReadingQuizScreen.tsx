@@ -6,6 +6,7 @@ import { scrollBehavior } from '../lib/motion'
 import { syllableColor } from '../components/SyllableWord'
 import { SpeakerButton } from '../components/SpeakerButton'
 import { Confetti } from '../components/Confetti'
+import { StarCounter } from '../components/StarCounter'
 import { ConfirmQuitDialog } from '../components/ConfirmQuitDialog'
 import { BackButton } from './ProfileScreen'
 import { useBackGuard } from '../lib/backGuard'
@@ -165,11 +166,11 @@ export function ReadingQuizScreen({
     else markWrong()
   }
 
-  const progressPct = (qi / QUESTION_COUNT) * 100
+  const progressPct = ((qi + (status !== 'answering' ? 1 : 0)) / QUESTION_COUNT) * 100
 
   return (
-    <div className="relative flex min-h-full flex-col gap-4 bg-[color:var(--color-duo-snow)] p-5">
-      {showConfetti && <Confetti />}
+    <div className="page page-quiz relative flex min-h-full flex-col gap-4 bg-[color:var(--color-duo-snow)] p-5">
+      {showConfetti && <Confetti pieces={20} />}
       {confirmQuit && <ConfirmQuitDialog onStay={() => setConfirmQuit(false)} onQuit={onQuit} />}
 
       {/* Bar atas */}
@@ -180,6 +181,7 @@ export function ReadingQuizScreen({
             <div className="duo-fill" style={{ width: `${progressPct}%`, background: 'var(--color-duo-purple-bright)' }} />
           </div>
         </div>
+        <StarCounter count={correctRef.current} />
         <div className="duo-chip text-lg text-[color:var(--color-duo-purple-dark)]">
           {qi + 1}/{QUESTION_COUNT}
         </div>
@@ -190,7 +192,7 @@ export function ReadingQuizScreen({
       </div>
 
       {/* Kad soalan */}
-      <div key={qi} className="duo-card animate-pop-in flex flex-1 flex-col items-center justify-center gap-5 p-6">
+      <div key={qi} className="quiz-card duo-card animate-pop-in flex flex-1 flex-col items-center justify-center gap-5 p-6">
         {q.kind === 'susun' && <SusunCard q={q} slots={slots} onPlace={placeCard} onRemove={removeSlot} locked={status !== 'answering'} />}
         {q.kind === 'pilih' && <PilihCard q={q} selected={selected} status={status} onPick={(c) => answerChoice(c, q.word.word)} />}
         {q.kind === 'hilang' && <HilangCard q={q} selected={selected} status={status} onPick={(c) => answerChoice(c, q.word.syllables[q.missingIndex])} />}
@@ -209,7 +211,7 @@ export function ReadingQuizScreen({
 
       {/* Maklum balas */}
       {status === 'correct' && (
-        <div className="animate-pop-in rounded-3xl bg-[#d7ffb8] p-4 text-center text-2xl font-extrabold text-[color:var(--color-duo-green-dark)]">
+        <div className="quiz-praise animate-pop-in rounded-3xl bg-[#d7ffb8] p-4 text-center text-2xl font-extrabold text-[color:var(--color-duo-green-dark)]">
           🎉 Betul! Pandai! 🌟
         </div>
       )}
@@ -269,13 +271,13 @@ function ChoiceGrid({
   big?: boolean
 }) {
   return (
-    <div className="grid w-full max-w-md grid-cols-2 gap-3">
+    <div className="quiz-answers grid w-full max-w-md grid-cols-2 gap-3">
       {choices.map((choice) => {
         const isAnswer = choice === answer
         const isPicked = choice === selected
         let cls = 'duo-btn duo-purple'
         if (status !== 'answering') {
-          if (isAnswer) cls = 'duo-btn duo-green'
+          if (isAnswer) cls = `duo-btn duo-green ${status === 'correct' ? 'animate-correct' : ''}`
           else if (isPicked) cls = 'duo-btn duo-red animate-shake'
           else cls = 'rounded-2xl bg-slate-100 text-slate-500'
         }
@@ -336,7 +338,7 @@ function SusunCard({
       </div>
 
       {/* Kad suku kata (dulang) */}
-      <div className="flex flex-wrap items-center justify-center gap-3">
+      <div className="quiz-answers flex flex-wrap items-center justify-center gap-3">
         {q.shuffled.map((syl, idx) => {
           const used = slots.includes(idx)
           return (

@@ -3,9 +3,12 @@ import { getScienceUnit } from '../data/science'
 import { speak, playTap, stopSpeaking } from '../lib/audio'
 import { BackButton } from './ProfileScreen'
 
-export function ScienceLearnScreen({ level, onBack }: { level: number; onBack: () => void }) {
+export function ScienceLearnScreen({ level, card: startCard = 0, onCard, onBack }: { level: number; card?: number; onCard: (card: number) => void; onBack: () => void }) {
   const unit = getScienceUnit(level)
-  const [index, setIndex] = useState(0)
+  const [index, setIndex] = useState(startCard)
+
+  // Ingat kad semasa untuk "Sambung belajar".
+  useEffect(() => onCard(index), [index])
 
   // Hentikan bacaan kad lama apabila bertukar kad atau keluar.
   useEffect(() => stopSpeaking, [index])
@@ -16,7 +19,7 @@ export function ScienceLearnScreen({ level, onBack }: { level: number; onBack: (
   const readAloud = `${card.title}. ${card.desc}`
 
   return (
-    <div className="flex min-h-full flex-col gap-5 bg-[color:var(--color-duo-snow)] p-6">
+    <div className="page page-learn flex min-h-full flex-col gap-5 bg-[color:var(--color-duo-snow)] p-6">
       <div className="flex items-center gap-3">
         <BackButton onClick={onBack} />
         <div>
@@ -27,7 +30,7 @@ export function ScienceLearnScreen({ level, onBack }: { level: number; onBack: (
 
       <div
         key={index}
-        className="duo-card animate-pop-in flex flex-1 flex-col items-center justify-center gap-5 p-6 text-center"
+        className="learn-card duo-card animate-pop-in flex flex-1 flex-col items-center justify-center gap-5 p-6 text-center"
       >
         <div className="text-8xl">{card.emoji}</div>
         <h3 className="text-3xl font-extrabold text-slate-800">{card.title}</h3>
@@ -44,7 +47,7 @@ export function ScienceLearnScreen({ level, onBack }: { level: number; onBack: (
             setIndex((i) => Math.max(0, i - 1))
           }}
           disabled={index === 0}
-          className="duo-btn duo-white px-6 py-3 text-lg"
+          className="duo-btn duo-white whitespace-nowrap px-4 py-3 text-base sm:px-6 sm:text-lg"
         >
           ⬅️ Sebelum
         </button>
@@ -57,7 +60,7 @@ export function ScienceLearnScreen({ level, onBack }: { level: number; onBack: (
             setIndex((i) => Math.min(unit.learn.length - 1, i + 1))
           }}
           disabled={index >= unit.learn.length - 1}
-          className="duo-btn duo-white px-6 py-3 text-lg"
+          className="duo-btn duo-white whitespace-nowrap px-4 py-3 text-base sm:px-6 sm:text-lg"
         >
           Seterusnya ➡️
         </button>

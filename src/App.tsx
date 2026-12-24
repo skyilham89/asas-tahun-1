@@ -7,6 +7,7 @@ import { JAWI_BADGE } from './data/jawi'
 import { changeProfiles, getActiveName, loadProfiles, onProfilesChanged, setActiveName } from './lib/storage'
 import { stopSpeaking } from './lib/audio'
 import { restoreScreen, useScreenHistory } from './lib/screenHistory'
+import { isActivity, nextAfterResult, sameActivity, type Activity } from './lib/activity'
 import { HomeScreen } from './screens/HomeScreen'
 import { ProfileScreen } from './screens/ProfileScreen'
 import { CategoryScreen } from './screens/CategoryScreen'
@@ -41,25 +42,25 @@ export type Screen =
   | { name: 'quiz'; mode: QuizMode }
   | { name: 'result'; data: FinishData }
   | { name: 'reading-levels' }
-  | { name: 'reading-learn'; level: number }
+  | { name: 'reading-learn'; level: number; card?: number }
   | { name: 'reading-quiz'; level: number }
   | { name: 'reading-result'; data: ReadingFinishData }
   | { name: 'science-units' }
-  | { name: 'science-learn'; level: number }
+  | { name: 'science-learn'; level: number; card?: number }
   | { name: 'science-quiz'; level: number }
   | { name: 'science-result'; data: ScienceFinishData }
   | { name: 'jawi-units' }
-  | { name: 'jawi-learn'; level: number }
+  | { name: 'jawi-learn'; level: number; card?: number }
   | { name: 'jawi-quiz'; level: number }
   | { name: 'jawi-result'; data: JawiFinishData }
   | { name: 'review' }
   | { name: 'review-result'; data: ReviewFinishData }
   | { name: 'writing-units' }
-  | { name: 'writing-learn'; level: number }
+  | { name: 'writing-learn'; level: number; card?: number }
   | { name: 'writing-quiz'; level: number }
   | { name: 'writing-result'; data: WritingFinishData }
   | { name: 'subject-units'; moduleId: string }
-  | { name: 'subject-learn'; moduleId: string; level: number }
+  | { name: 'subject-learn'; moduleId: string; level: number; card?: number }
   | { name: 'subject-quiz'; moduleId: string; level: number }
   | { name: 'subject-result'; moduleId: string; data: JawiFinishData }
 
@@ -114,9 +115,12 @@ interface JawiFinishData {
 export default function App() {
   const [profiles, setProfiles] = useState<Profile[]>(() => loadProfiles())
   const [activeName, setActive] = useState<string | null>(() => getActiveName())
-  const [screen, setScreen] = useState<Screen>(() =>
-    restoreScreen(loadProfiles().some((p) => p.name === getActiveName())),
-  )
+  const [screen, setScreen] = useState<Screen>(() => {
+    const player = loadProfiles().find((p) => p.name === getActiveName())
+    const restored = restoreScreen(!!player)
+    // Muat semula di tengah pelajaran: kembali ke kad yang sama.
+    return player?.last && sameActivity(player.last, restored) ? player.last : restored
+  })
 
   useScreenHistory(screen, setScreen)
 
@@ -139,6 +143,16 @@ export default function App() {
 
   function updateActive(mutate: (p: Profile) => Profile) {
     setProfiles(changeProfiles((latest) => latest.map((p) => (p.name === activeName ? mutate(p) : p))))
+  }
+
+  // "Sambung belajar": ingat aktiviti semasa, atau unit seterusnya selepas kuiz lulus.
+  useEffect(() => {
+    const last = isActivity(screen) ? screen : nextAfterResult(screen)
+    if (last) updateActive((p) => ({ ...p, last }))
+  }, [screen])
+
+  function rememberCard(card: number) {
+    updateActive((p) => (p.last && sameActivity(p.last, screen) ? { ...p, last: { ...p.last, card } as Activity } : p))
   }
 
   /**
@@ -275,6 +289,7 @@ export default function App() {
       return (
         <CategoryScreen
           profile={activeProfile}
+          onContinue={setScreen}
           onReview={() => setScreen({ name: 'review' })}
           onPick={(c) =>
             setScreen(
@@ -378,7 +393,7 @@ export default function App() {
       )
 
     case 'reading-learn':
-      return <ReadingLearnScreen level={screen.level} onBack={() => setScreen({ name: 'reading-levels' })} />
+      return <ReadingLearnScreen level={screen.level} card={screen.card} onCard={rememberCard} onBack={() => setScreen({ name: 'reading-levels' })} />
 
     case 'reading-quiz':
       return (
@@ -421,7 +436,7 @@ export default function App() {
       )
 
     case 'science-learn':
-      return <ScienceLearnScreen level={screen.level} onBack={() => setScreen({ name: 'science-units' })} />
+      return <ScienceLearnScreen level={screen.level} card={screen.card} onCard={rememberCard} onBack={() => setScreen({ name: 'science-units' })} />
 
     case 'science-quiz':
       return (
@@ -464,7 +479,7 @@ export default function App() {
       )
 
     case 'jawi-learn':
-      return <JawiLearnScreen level={screen.level} onBack={() => setScreen({ name: 'jawi-units' })} />
+      return <JawiLearnScreen level={screen.level} card={screen.card} onCard={rememberCard} onBack={() => setScreen({ name: 'jawi-units' })} />
 
     case 'jawi-quiz':
       return (
@@ -507,7 +522,7 @@ export default function App() {
       )
 
     case 'writing-learn':
-      return <WritingLearnScreen level={screen.level} onBack={() => setScreen({ name: 'writing-units' })} />
+      return <WritingLearnScreen level={screen.level} card={screen.card} onCard={rememberCard} onBack={() => setScreen({ name: 'writing-units' })} />
 
     case 'writing-quiz':
       return (
@@ -563,6 +578,8 @@ export default function App() {
         <SubjectLearnScreen
           mod={mod}
           level={screen.level}
+          card={screen.card}
+          onCard={rememberCard}
           onBack={() => setScreen({ name: 'subject-units', moduleId: mod.id })}
         />
       )

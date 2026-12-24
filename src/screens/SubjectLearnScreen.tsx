@@ -4,9 +4,12 @@ import { getSubjectUnit } from '../data/subjects'
 import { playNotes, playTap, speak, speakEnglish, stopSpeaking } from '../lib/audio'
 import { BackButton } from './ProfileScreen'
 
-export function SubjectLearnScreen({ mod, level, onBack }: { mod: SubjectModule; level: number; onBack: () => void }) {
+export function SubjectLearnScreen({ mod, level, card: startCard = 0, onCard, onBack }: { mod: SubjectModule; level: number; card?: number; onCard: (card: number) => void; onBack: () => void }) {
   const unit = getSubjectUnit(mod, level)
-  const [index, setIndex] = useState(0)
+  const [index, setIndex] = useState(startCard)
+
+  // Ingat kad semasa untuk "Sambung belajar".
+  useEffect(() => onCard(index), [index])
 
   // Hentikan bacaan kad lama apabila bertukar kad atau keluar.
   useEffect(() => stopSpeaking, [index])
@@ -18,7 +21,7 @@ export function SubjectLearnScreen({ mod, level, onBack }: { mod: SubjectModule;
   const say = (t: string) => (mod.lang === 'en' ? speakEnglish(t) : speak(t))
 
   return (
-    <div className="flex min-h-full flex-col gap-5 bg-[color:var(--color-duo-snow)] p-6">
+    <div className="page page-learn flex min-h-full flex-col gap-5 bg-[color:var(--color-duo-snow)] p-6">
       <div className="flex items-center gap-3">
         <BackButton onClick={onBack} />
         <div>
@@ -29,7 +32,7 @@ export function SubjectLearnScreen({ mod, level, onBack }: { mod: SubjectModule;
         </div>
       </div>
 
-      <div key={index} className="duo-card animate-pop-in flex flex-1 flex-col items-center justify-center gap-5 p-6 text-center">
+      <div key={index} className="learn-card duo-card animate-pop-in flex flex-1 flex-col items-center justify-center gap-5 p-6 text-center">
         {card.glyph ? (
           <div className={`text-8xl font-bold text-slate-800 sm:text-9xl ${mod.glyphClass ?? ''}`}>{card.glyph}</div>
         ) : null}
@@ -55,7 +58,7 @@ export function SubjectLearnScreen({ mod, level, onBack }: { mod: SubjectModule;
             setIndex((i) => Math.max(0, i - 1))
           }}
           disabled={index === 0}
-          className="duo-btn duo-white px-6 py-3 text-lg"
+          className="duo-btn duo-white whitespace-nowrap px-4 py-3 text-base sm:px-6 sm:text-lg"
         >
           ⬅️ Sebelum
         </button>
@@ -68,7 +71,7 @@ export function SubjectLearnScreen({ mod, level, onBack }: { mod: SubjectModule;
             setIndex((i) => Math.min(unit.learn.length - 1, i + 1))
           }}
           disabled={index >= unit.learn.length - 1}
-          className="duo-btn duo-white px-6 py-3 text-lg"
+          className="duo-btn duo-white whitespace-nowrap px-4 py-3 text-base sm:px-6 sm:text-lg"
         >
           Seterusnya ➡️
         </button>

@@ -4,6 +4,7 @@ import { playCorrect, playWrong, playTap, speak, stopSpeaking } from '../lib/aud
 import { scrollBehavior } from '../lib/motion'
 import { SpeakerButton } from '../components/SpeakerButton'
 import { Confetti } from '../components/Confetti'
+import { StarCounter } from '../components/StarCounter'
 import { ConfirmQuitDialog } from '../components/ConfirmQuitDialog'
 import { BackButton } from './ProfileScreen'
 import { useBackGuard } from '../lib/backGuard'
@@ -121,11 +122,11 @@ export function JawiQuizScreen({
     else markWrong()
   }
 
-  const progressPct = (qi / total) * 100
+  const progressPct = ((qi + (status !== 'answering' ? 1 : 0)) / total) * 100
 
   return (
-    <div className="relative flex min-h-full flex-col gap-4 bg-[color:var(--color-duo-snow)] p-5">
-      {showConfetti && <Confetti />}
+    <div className="page page-quiz relative flex min-h-full flex-col gap-4 bg-[color:var(--color-duo-snow)] p-5">
+      {showConfetti && <Confetti pieces={20} />}
       {confirmQuit && <ConfirmQuitDialog onStay={() => setConfirmQuit(false)} onQuit={onQuit} />}
 
       {/* Bar atas */}
@@ -136,6 +137,7 @@ export function JawiQuizScreen({
             <div className="duo-fill" style={{ width: `${progressPct}%`, background: 'var(--color-duo-green-bright)' }} />
           </div>
         </div>
+        <StarCounter count={correctRef.current} />
         <div className="duo-chip text-lg text-[color:var(--color-duo-green-dark)]">
           {qi + 1}/{total}
         </div>
@@ -144,7 +146,7 @@ export function JawiQuizScreen({
       <div className="text-center text-lg font-extrabold text-slate-600">✍️ {unit.subtitle}</div>
 
       {/* Kad soalan */}
-      <div key={qi} className="duo-card animate-pop-in flex flex-1 flex-col items-center justify-center gap-5 p-6">
+      <div key={qi} className="quiz-card duo-card animate-pop-in flex flex-1 flex-col items-center justify-center gap-5 p-6">
         <div className="flex items-center gap-3">
           <h3 className="text-center text-xl font-extrabold text-slate-800">{q.prompt}</h3>
           <SpeakerButton text={q.speak} />
@@ -187,7 +189,7 @@ export function JawiQuizScreen({
 
       {/* Maklum balas */}
       {status === 'correct' && (
-        <div className="animate-pop-in rounded-3xl bg-[#d7ffb8] p-4 text-center text-2xl font-extrabold text-[color:var(--color-duo-green-dark)]">
+        <div className="quiz-praise animate-pop-in rounded-3xl bg-[#d7ffb8] p-4 text-center text-2xl font-extrabold text-[color:var(--color-duo-green-dark)]">
           🎉 Betul! Pandai! 🌟
         </div>
       )}
@@ -231,13 +233,13 @@ function JawiChoiceGrid({
   onPick: (c: string) => void
 }) {
   return (
-    <div className="grid w-full max-w-md grid-cols-2 gap-3">
+    <div className="quiz-answers grid w-full max-w-md grid-cols-2 gap-3">
       {choices.map((choice) => {
         const isAnswer = choice === answer
         const isPicked = choice === selected
         let cls = 'duo-btn duo-green'
         if (status !== 'answering') {
-          if (isAnswer) cls = 'duo-btn duo-green'
+          if (isAnswer) cls = `duo-btn duo-green ${status === 'correct' ? 'animate-correct' : ''}`
           else if (isPicked) cls = 'duo-btn duo-red animate-shake'
           else cls = 'rounded-2xl bg-slate-100 text-slate-500'
         }
@@ -279,13 +281,13 @@ function AsingCard({
         <div className="jawi text-8xl font-bold text-[color:var(--color-duo-green-dark)]">{q.letter}</div>
         <div className="text-xl font-extrabold text-slate-600">{q.rumi}</div>
       </div>
-      <div className="grid w-full max-w-md grid-cols-2 gap-3">
+      <div className="quiz-answers grid w-full max-w-md grid-cols-2 gap-3">
         {q.bins.map((bin) => {
           const isAnswer = bin === q.answer
           const isPicked = bin === selected
           let cls = 'duo-btn duo-blue'
           if (status !== 'answering') {
-            if (isAnswer) cls = 'duo-btn duo-green'
+            if (isAnswer) cls = `duo-btn duo-green ${status === 'correct' ? 'animate-correct' : ''}`
             else if (isPicked) cls = 'duo-btn duo-red animate-shake'
             else cls = 'rounded-2xl bg-slate-100 text-slate-500'
           }
@@ -371,7 +373,7 @@ function SambungCard({
       </div>
 
       {/* Kepingan untuk dipilih */}
-      <div className="flex flex-wrap items-center justify-center gap-3">
+      <div className="quiz-answers flex flex-wrap items-center justify-center gap-3">
         {shuffled.map(({ str, id }) => {
           const used = picks.includes(id)
           return (

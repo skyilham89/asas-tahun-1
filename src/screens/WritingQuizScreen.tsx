@@ -5,6 +5,7 @@ import { scrollBehavior } from '../lib/motion'
 import { TraceBoard } from '../components/TraceBoard'
 import { SpeakerButton } from '../components/SpeakerButton'
 import { Confetti } from '../components/Confetti'
+import { StarCounter } from '../components/StarCounter'
 import { ConfirmQuitDialog } from '../components/ConfirmQuitDialog'
 import { BackButton } from './ProfileScreen'
 import { useBackGuard } from '../lib/backGuard'
@@ -107,8 +108,8 @@ export function WritingQuizScreen({
   }
 
   return (
-    <div className="relative flex min-h-full flex-col gap-4 bg-[color:var(--color-duo-snow)] p-5">
-      {status === 'good' && <Confetti />}
+    <div className="page page-quiz relative flex min-h-full flex-col gap-4 bg-[color:var(--color-duo-snow)] p-5">
+      {status === 'good' && <Confetti pieces={20} />}
       {confirmQuit && (
         <ConfirmQuitDialog
           onStay={() => {
@@ -122,14 +123,15 @@ export function WritingQuizScreen({
       <div className="flex items-center gap-3">
         <BackButton onClick={requestQuit} />
         <div className="duo-track h-5 flex-1">
-          <div className="duo-fill" style={{ width: `${(qi / items.length) * 100}%` }} />
+          <div className="duo-fill" style={{ width: `${((qi + (status !== 'tracing' && status !== 'retry' ? 1 : 0)) / items.length) * 100}%` }} />
         </div>
+        <StarCounter count={correct.current} />
         <div className="duo-chip text-lg text-[color:var(--color-duo-green-dark)]">
           {qi + 1}/{items.length}
         </div>
       </div>
 
-      <div key={qi} className="duo-card animate-pop-in flex flex-1 flex-col items-center justify-center gap-4 p-4">
+      <div key={qi} className="quiz-card trace-card duo-card animate-pop-in flex flex-1 flex-col items-center justify-center gap-4 p-4">
         <div className="flex items-center gap-3">
           <div className="text-center">
             <h3 className="text-2xl font-extrabold text-slate-800">
@@ -140,15 +142,17 @@ export function WritingQuizScreen({
           <SpeakerButton text={item.speak} />
         </div>
 
-        <TraceBoard
-          key={`${item.id}-${attempt}`}
-          glyph={item.glyph}
-          ruled={unit.ruled}
-          guided={help}
-          demo={0}
-          label={item.title}
-          onComplete={complete}
-        />
+        <div className="quiz-answers flex w-full justify-center">
+          <TraceBoard
+            key={`${item.id}-${attempt}`}
+            glyph={item.glyph}
+            ruled={unit.ruled}
+            guided={help}
+            demo={0}
+            label={item.title}
+            onComplete={complete}
+          />
+        </div>
 
         {status === 'tracing' && (
           <div className="grid w-full max-w-md grid-cols-2 gap-3">
@@ -176,7 +180,7 @@ export function WritingQuizScreen({
       </div>
 
       {status === 'good' && (
-        <div className="animate-pop-in rounded-3xl bg-[#d7ffb8] p-4 text-center text-2xl font-extrabold text-[color:var(--color-duo-green-dark)]">
+        <div className="quiz-praise animate-pop-in rounded-3xl bg-[#d7ffb8] p-4 text-center text-2xl font-extrabold text-[color:var(--color-duo-green-dark)]">
           🎉 Cantik tulisan kamu! 🌟
         </div>
       )}

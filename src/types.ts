@@ -1,4 +1,5 @@
 import type { ReviewItem } from './lib/review'
+import type { Activity } from './lib/activity'
 
 export type TopicId =
   | 'nombor'
@@ -99,6 +100,8 @@ export interface Profile {
   progress: Record<string, number>
   /** Ulang Kaji Harian — tiada dalam profil lama. */
   review?: ReviewState
+  /** Aktiviti terakhir untuk "Sambung belajar" — tiada dalam profil lama. */
+  last?: Activity
 }
 
 export interface ReviewState {

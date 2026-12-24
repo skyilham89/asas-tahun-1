@@ -3,9 +3,12 @@ import { getJawiUnit } from '../data/jawi'
 import { speak, playTap, stopSpeaking } from '../lib/audio'
 import { BackButton } from './ProfileScreen'
 
-export function JawiLearnScreen({ level, onBack }: { level: number; onBack: () => void }) {
+export function JawiLearnScreen({ level, card: startCard = 0, onCard, onBack }: { level: number; card?: number; onCard: (card: number) => void; onBack: () => void }) {
   const unit = getJawiUnit(level)
-  const [index, setIndex] = useState(0)
+  const [index, setIndex] = useState(startCard)
+
+  // Ingat kad semasa untuk "Sambung belajar".
+  useEffect(() => onCard(index), [index])
 
   // Hentikan bacaan kad lama apabila bertukar kad atau keluar.
   useEffect(() => stopSpeaking, [index])
@@ -15,7 +18,7 @@ export function JawiLearnScreen({ level, onBack }: { level: number; onBack: () =
   const card = unit.learn[index % unit.learn.length]
 
   return (
-    <div className="flex min-h-full flex-col gap-5 bg-[color:var(--color-duo-snow)] p-6">
+    <div className="page page-learn flex min-h-full flex-col gap-5 bg-[color:var(--color-duo-snow)] p-6">
       <div className="flex items-center gap-3">
         <BackButton onClick={onBack} />
         <div>
@@ -26,7 +29,7 @@ export function JawiLearnScreen({ level, onBack }: { level: number; onBack: () =
 
       <div
         key={index}
-        className="duo-card animate-pop-in flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center"
+        className="learn-card duo-card animate-pop-in flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center"
       >
         {card.emoji && <div className="text-7xl">{card.emoji}</div>}
         {card.glyph && (
@@ -51,7 +54,7 @@ export function JawiLearnScreen({ level, onBack }: { level: number; onBack: () =
             setIndex((i) => Math.max(0, i - 1))
           }}
           disabled={index === 0}
-          className="duo-btn duo-white px-6 py-3 text-lg"
+          className="duo-btn duo-white whitespace-nowrap px-4 py-3 text-base sm:px-6 sm:text-lg"
         >
           ⬅️ Sebelum
         </button>
@@ -64,7 +67,7 @@ export function JawiLearnScreen({ level, onBack }: { level: number; onBack: () =
             setIndex((i) => Math.min(unit.learn.length - 1, i + 1))
           }}
           disabled={index >= unit.learn.length - 1}
-          className="duo-btn duo-white px-6 py-3 text-lg"
+          className="duo-btn duo-white whitespace-nowrap px-4 py-3 text-base sm:px-6 sm:text-lg"
         >
           Seterusnya ➡️
         </button>

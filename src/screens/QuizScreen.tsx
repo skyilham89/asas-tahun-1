@@ -7,6 +7,7 @@ import { scrollBehavior } from '../lib/motion'
 import { QuestionVisualView } from '../components/Visuals'
 import { SpeakerButton } from '../components/SpeakerButton'
 import { Confetti } from '../components/Confetti'
+import { StarCounter } from '../components/StarCounter'
 import { ConfirmQuitDialog } from '../components/ConfirmQuitDialog'
 import { BackButton } from './ProfileScreen'
 import { useBackGuard } from '../lib/backGuard'
@@ -171,8 +172,8 @@ export function QuizScreen({
     : (answered / TOPIC_QUESTIONS) * 100
 
   return (
-    <div className="relative flex min-h-full flex-col gap-4 bg-[color:var(--color-duo-snow)] p-5">
-      {showConfetti && <Confetti />}
+    <div className="page page-quiz relative flex min-h-full flex-col gap-4 bg-[color:var(--color-duo-snow)] p-5">
+      {showConfetti && <Confetti pieces={20} />}
       {confirmQuit && <ConfirmQuitDialog onStay={() => setConfirmQuit(false)} onQuit={onQuit} />}
 
       {/* Bar atas */}
@@ -184,11 +185,13 @@ export function QuizScreen({
               className="duo-fill"
               style={{
                 width: `${Math.max(0, progressPct)}%`,
+                transition: isChallenge ? 'width 1s linear' : undefined,
                 background: isChallenge ? 'var(--color-duo-red-bright)' : 'var(--color-duo-green-bright)',
               }}
             />
           </div>
         </div>
+        <StarCounter count={correctRef.current} />
         {isChallenge ? (
           <div className={`duo-chip text-lg ${timeLeft <= 10 ? 'animate-wiggle border-[color:var(--color-duo-red)] text-[color:var(--color-duo-red)]' : 'text-[color:var(--color-duo-red)]'}`}>
             ⏱️ {timeLeft}s
@@ -210,7 +213,7 @@ export function QuizScreen({
       </div>
 
       {/* Kad soalan */}
-      <div key={answered} className="duo-card animate-pop-in flex flex-1 flex-col items-center justify-center gap-5 p-6">
+      <div key={answered} className="quiz-card duo-card animate-pop-in flex flex-1 flex-col items-center justify-center gap-5 p-6">
         <div className="flex items-center gap-3">
           <h3 className="text-center text-2xl font-extrabold text-slate-800 sm:text-3xl">{question.prompt}</h3>
           <SpeakerButton text={question.speak} parts={question.speakParts} />
@@ -221,13 +224,13 @@ export function QuizScreen({
         </div>
 
         {/* Pilihan jawapan */}
-        <div className="grid w-full max-w-md grid-cols-2 gap-3">
+        <div className="quiz-answers grid w-full max-w-md grid-cols-2 gap-3">
           {question.choices.map((choice) => {
             const isAnswer = choice === question.answer
             const isPicked = choice === selected
             let cls = 'duo-btn duo-blue'
             if (status !== 'answering') {
-              if (isAnswer) cls = 'duo-btn duo-green'
+              if (isAnswer) cls = `duo-btn duo-green ${status === 'correct' ? 'animate-correct' : ''}`
               else if (isPicked) cls = 'duo-btn duo-red animate-shake'
               else cls = 'rounded-2xl bg-slate-100 text-slate-500'
             }
@@ -250,7 +253,7 @@ export function QuizScreen({
 
       {/* Maklum balas */}
       {status === 'correct' && (
-        <div className="animate-pop-in rounded-3xl bg-[#d7ffb8] p-4 text-center text-2xl font-extrabold text-[color:var(--color-duo-green-dark)]">
+        <div className="quiz-praise animate-pop-in rounded-3xl bg-[#d7ffb8] p-4 text-center text-2xl font-extrabold text-[color:var(--color-duo-green-dark)]">
           🎉 Betul! Syabas! 🌟
         </div>
       )}

@@ -10,6 +10,7 @@ import { syllableColor } from '../components/SyllableWord'
 import { TraceBoard } from '../components/TraceBoard'
 import { SpeakerButton } from '../components/SpeakerButton'
 import { Confetti } from '../components/Confetti'
+import { StarCounter } from '../components/StarCounter'
 import { ConfirmQuitDialog } from '../components/ConfirmQuitDialog'
 import { LabelCard } from './ScienceQuizScreen'
 import { BackButton } from './ProfileScreen'
@@ -141,8 +142,8 @@ export function ReviewQuizScreen({
         : 'text-2xl'
 
   return (
-    <div className="relative flex min-h-full flex-col gap-4 bg-[color:var(--color-duo-snow)] p-5">
-      {status === 'correct' && <Confetti />}
+    <div className="page page-quiz relative flex min-h-full flex-col gap-4 bg-[color:var(--color-duo-snow)] p-5">
+      {status === 'correct' && <Confetti pieces={20} />}
       {confirmQuit && (
         <ConfirmQuitDialog
           onStay={() => {
@@ -156,8 +157,9 @@ export function ReviewQuizScreen({
       <div className="flex items-center gap-3">
         <BackButton onClick={requestQuit} />
         <div className="duo-track h-5 flex-1">
-          <div className="duo-fill" style={{ width: `${(qi / total) * 100}%`, background: 'var(--color-duo-yellow)' }} />
+          <div className="duo-fill" style={{ width: `${((qi + (status !== 'answering' ? 1 : 0)) / total) * 100}%`, background: 'var(--color-duo-yellow)' }} />
         </div>
+        <StarCounter count={correct.current} />
         <div className="duo-chip text-lg text-[color:var(--color-duo-green-dark)]">
           {qi + 1}/{total}
         </div>
@@ -168,7 +170,7 @@ export function ReviewQuizScreen({
         {q.retry && <span className="rounded-full bg-[color:var(--color-duo-yellow)] px-3 py-1 text-sm text-slate-700">💪 Cuba lagi</span>}
       </div>
 
-      <div key={qi} className="duo-card animate-pop-in flex flex-1 flex-col items-center justify-center gap-5 p-5">
+      <div key={qi} className="quiz-card duo-card animate-pop-in flex flex-1 flex-col items-center justify-center gap-5 p-5">
         <div className="flex items-center gap-3">
           <div className="text-center">
             <h3 className="text-xl font-extrabold text-slate-800 sm:text-2xl">{q.prompt}</h3>
@@ -232,14 +234,16 @@ export function ReviewQuizScreen({
         )}
         {trace && (
           <>
-            <TraceBoard
-              glyph={trace.item.glyph}
-              ruled={trace.unit.ruled}
-              guided={q.retry}
-              demo={0}
-              label={trace.item.title}
-              onComplete={(m) => mark(m <= maxTraceMistakes(trace.item.glyph))}
-            />
+            <div className="quiz-answers flex w-full justify-center">
+              <TraceBoard
+                glyph={trace.item.glyph}
+                ruled={trace.unit.ruled}
+                guided={q.retry}
+                demo={0}
+                label={trace.item.title}
+                onComplete={(m) => mark(m <= maxTraceMistakes(trace.item.glyph))}
+              />
+            </div>
             {status === 'answering' && (
               <button
                 onClick={() => {
@@ -255,11 +259,11 @@ export function ReviewQuizScreen({
         )}
 
         {body.kind !== 'label' && q.choices.length > 0 && (
-          <div className={`grid w-full max-w-md gap-3 ${gridCols}`}>
+          <div className={`quiz-answers grid w-full max-w-md gap-3 ${gridCols}`}>
             {q.choices.map((choice) => {
               let cls = 'duo-btn duo-blue'
               if (status !== 'answering') {
-                if (choice === q.answer) cls = 'duo-btn duo-green'
+                if (choice === q.answer) cls = `duo-btn duo-green ${status === 'correct' ? 'animate-correct' : ''}`
                 else if (choice === selected) cls = 'duo-btn duo-red animate-shake'
                 else cls = 'rounded-2xl bg-slate-100 text-slate-500'
               }
@@ -282,7 +286,7 @@ export function ReviewQuizScreen({
       </div>
 
       {status === 'correct' && (
-        <div className="animate-pop-in rounded-3xl bg-[#d7ffb8] p-4 text-center text-2xl font-extrabold text-[color:var(--color-duo-green-dark)]">
+        <div className="quiz-praise animate-pop-in rounded-3xl bg-[#d7ffb8] p-4 text-center text-2xl font-extrabold text-[color:var(--color-duo-green-dark)]">
           🎉 Betul! Pandai! 🌟
         </div>
       )}

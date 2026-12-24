@@ -6,9 +6,12 @@ import { TraceBoard } from '../components/TraceBoard'
 import { BackButton } from './ProfileScreen'
 
 /** Latihan surih dengan panduan penuh; murid bebas memilih huruf. */
-export function WritingLearnScreen({ level, onBack }: { level: number; onBack: () => void }) {
+export function WritingLearnScreen({ level, card = 0, onCard, onBack }: { level: number; card?: number; onCard: (card: number) => void; onBack: () => void }) {
   const unit = getWritingUnit(level)
-  const [index, setIndex] = useState(0)
+  const [index, setIndex] = useState(card)
+
+  // Ingat kad semasa untuk "Sambung belajar".
+  useEffect(() => onCard(index), [index])
   const [attempt, setAttempt] = useState(0)
   const [demo, setDemo] = useState(0)
   const [finished, setFinished] = useState(false)
@@ -55,7 +58,7 @@ export function WritingLearnScreen({ level, onBack }: { level: number; onBack: (
   const isLast = index >= unit.items.length - 1
 
   return (
-    <div className="flex min-h-full flex-col gap-4 bg-[color:var(--color-duo-snow)] p-5">
+    <div className="page page-learn flex min-h-full flex-col gap-4 bg-[color:var(--color-duo-snow)] p-5">
       <div className="flex items-center gap-3">
         <BackButton onClick={onBack} />
         <div className="min-w-0 flex-1">
@@ -83,7 +86,7 @@ export function WritingLearnScreen({ level, onBack }: { level: number; onBack: (
         })}
       </div>
 
-      <div className="duo-card flex flex-1 flex-col items-center justify-center gap-3 p-4">
+      <div className="trace-card duo-card flex flex-1 flex-col items-center justify-center gap-3 p-4">
         <div className="flex items-center gap-2 text-center">
           {unit.jawi && <span className="jawi text-4xl font-bold !leading-tight text-slate-800">{item.label}</span>}
           <div>
@@ -93,16 +96,18 @@ export function WritingLearnScreen({ level, onBack }: { level: number; onBack: (
           {item.emoji && <span className="text-4xl">{item.emoji}</span>}
         </div>
 
-        <TraceBoard
-          key={`${item.id}-${attempt}`}
-          glyph={item.glyph}
-          ruled={unit.ruled}
-          guided
-          demo={demo}
-          label={item.title}
-          onComplete={complete}
-          onMistake={() => speak(WRITING_HINT)}
-        />
+        <div className="quiz-answers flex w-full justify-center">
+          <TraceBoard
+            key={`${item.id}-${attempt}`}
+            glyph={item.glyph}
+            ruled={unit.ruled}
+            guided
+            demo={demo}
+            label={item.title}
+            onComplete={complete}
+            onMistake={() => speak(WRITING_HINT)}
+          />
+        </div>
 
         <p role="status" className={`text-center text-lg font-extrabold ${finished ? 'text-[color:var(--color-duo-green-dark)]' : 'text-slate-600'}`}>
           {finished ? '🎉 Bagus! Cantik tulisan kamu!' : 'Mula di titik hijau, ikut anak panah'}

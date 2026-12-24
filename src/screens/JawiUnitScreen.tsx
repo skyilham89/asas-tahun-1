@@ -18,7 +18,7 @@ export function JawiUnitScreen({
   const unlocked = profile.badges.includes(JAWI_BADGE.id)
 
   return (
-    <div className="flex min-h-full flex-col gap-5 bg-[color:var(--color-duo-snow)] p-6">
+    <div className="page flex min-h-full flex-col gap-5 bg-[color:var(--color-duo-snow)] p-6">
       <div className="flex items-center gap-3">
         <BackButton onClick={onBack} />
         <div className="flex-1">
