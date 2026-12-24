@@ -19,6 +19,10 @@ import { ScienceQuizScreen, type ScienceResult } from './screens/ScienceQuizScre
 import { JawiUnitScreen, type JawiMode } from './screens/JawiUnitScreen'
 import { JawiLearnScreen } from './screens/JawiLearnScreen'
 import { JawiQuizScreen, type JawiResult } from './screens/JawiQuizScreen'
+import { WRITING_BADGE } from './data/writing'
+import { WritingUnitScreen, type WritingMode } from './screens/WritingUnitScreen'
+import { WritingLearnScreen } from './screens/WritingLearnScreen'
+import { WritingQuizScreen, type WritingResult } from './screens/WritingQuizScreen'
 import { ResultScreen } from './screens/ResultScreen'
 import { getSubject } from './data/subjects'
 import { SubjectUnitScreen, type SubjectMode } from './screens/SubjectUnitScreen'
@@ -44,6 +48,10 @@ type Screen =
   | { name: 'jawi-learn'; level: number }
   | { name: 'jawi-quiz'; level: number }
   | { name: 'jawi-result'; data: JawiFinishData }
+  | { name: 'writing-units' }
+  | { name: 'writing-learn'; level: number }
+  | { name: 'writing-quiz'; level: number }
+  | { name: 'writing-result'; data: WritingFinishData }
   | { name: 'subject-units'; moduleId: string }
   | { name: 'subject-learn'; moduleId: string; level: number }
   | { name: 'subject-quiz'; moduleId: string; level: number }
@@ -66,6 +74,14 @@ interface ReadingFinishData {
 }
 
 interface ScienceFinishData {
+  level: number
+  total: number
+  correct: number
+  starsEarned: number
+  newBadges: Badge[]
+}
+
+interface WritingFinishData {
   level: number
   total: number
   correct: number
@@ -209,6 +225,31 @@ export default function App() {
     })
   }
 
+  // ---- Tamat cabaran Menulis ----
+  function handleWritingFinish(result: WritingResult) {
+    if (!activeProfile) return
+    const starsEarned = result.correct
+
+    const newProgress = { ...activeProfile.progress }
+    newProgress['menulis'] = (newProgress['menulis'] ?? 0) + result.correct
+
+    const newBadges: Badge[] = []
+    const reached = newProgress['menulis'] >= WRITING_BADGE.requiredCorrect
+    if (reached && !activeProfile.badges.includes(WRITING_BADGE.id)) newBadges.push(WRITING_BADGE)
+
+    updateActive((p) => ({
+      ...p,
+      stars: p.stars + starsEarned,
+      progress: newProgress,
+      badges: [...p.badges, ...newBadges.map((b) => b.id)],
+    }))
+
+    setScreen({
+      name: 'writing-result',
+      data: { level: result.level, total: result.total, correct: result.correct, starsEarned, newBadges },
+    })
+  }
+
   // ---- Tamat kuiz modul subjek generik (Inggeris, Islam, Moral, dll.) ----
   function handleSubjectFinish(result: SubjectResult) {
     const mod = getSubject(result.moduleId)
@@ -283,7 +324,9 @@ export default function App() {
                   ? { name: 'reading-levels' }
                   : c === 'sains'
                     ? { name: 'science-units' }
-                    : { name: 'jawi-units' },
+                    : c === 'menulis'
+                      ? { name: 'writing-units' }
+                      : { name: 'jawi-units' },
             )
           }
           onBack={() => setScreen({ name: 'profiles' })}
@@ -448,6 +491,48 @@ export default function App() {
           onReplay={() => setScreen({ name: 'jawi-quiz', level: lvl })}
           onPickTopic={() => setScreen({ name: 'jawi-units' })}
           pickLabel="✍️ Pilih Unit Lain"
+        />
+      )
+    }
+
+    case 'writing-units':
+      if (!activeProfile) {
+        setScreen({ name: 'profiles' })
+        return null
+      }
+      return (
+        <WritingUnitScreen
+          profile={activeProfile}
+          onStart={(level, mode: WritingMode) =>
+            setScreen(mode === 'latihan' ? { name: 'writing-learn', level } : { name: 'writing-quiz', level })
+          }
+          onBack={() => setScreen({ name: 'category' })}
+        />
+      )
+
+    case 'writing-learn':
+      return <WritingLearnScreen level={screen.level} onBack={() => setScreen({ name: 'writing-units' })} />
+
+    case 'writing-quiz':
+      return (
+        <WritingQuizScreen
+          level={screen.level}
+          onFinish={handleWritingFinish}
+          onQuit={() => setScreen({ name: 'writing-units' })}
+        />
+      )
+
+    case 'writing-result': {
+      const lvl = screen.data.level
+      return (
+        <ResultScreen
+          total={screen.data.total}
+          correct={screen.data.correct}
+          starsEarned={screen.data.starsEarned}
+          newBadges={screen.data.newBadges}
+          onReplay={() => setScreen({ name: 'writing-quiz', level: lvl })}
+          onPickTopic={() => setScreen({ name: 'writing-units' })}
+          pickLabel="✏️ Pilih Unit Lain"
         />
       )
     }

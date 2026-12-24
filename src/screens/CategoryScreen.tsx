@@ -3,7 +3,7 @@ import { playTap } from '../lib/audio'
 import { BackButton } from './ProfileScreen'
 import { SUBJECT_MODULES } from '../data/subjects'
 
-export type Category = 'matematik' | 'membaca' | 'sains' | 'jawi' | `subjek:${string}`
+export type Category = 'matematik' | 'membaca' | 'menulis' | 'sains' | 'jawi' | `subjek:${string}`
 
 export function CategoryScreen({
   profile,
@@ -50,6 +50,18 @@ export function CategoryScreen({
           <span className="text-5xl sm:text-6xl">📖</span>
           <span className="text-lg font-extrabold leading-tight sm:text-xl">Membaca</span>
           <span className="text-xs font-bold leading-snug text-white/90 sm:text-sm">Mengeja, suku kata & ayat</span>
+        </button>
+
+        <button
+          onClick={() => {
+            playTap()
+            onPick('menulis')
+          }}
+          className="duo-btn duo-btn-lg duo-red animate-pop-in flex-col justify-start gap-1 px-3 py-4 text-center"
+        >
+          <span className="text-5xl sm:text-6xl">✏️</span>
+          <span className="text-lg font-extrabold leading-tight sm:text-xl">Menulis</span>
+          <span className="text-xs font-bold leading-snug text-white/90 sm:text-sm">Surih huruf, nombor & Jawi</span>
         </button>
 
         <button

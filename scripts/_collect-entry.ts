@@ -6,6 +6,7 @@ import { JAWI_UNITS } from '../src/data/jawi'
 import { SCIENCE_UNITS } from '../src/data/science'
 import { READING_LEVELS } from '../src/data/reading'
 import { SUBJECT_MODULES } from '../src/data/subjects'
+import { WRITING_HINT, WRITING_PRAISE, WRITING_UNITS } from '../src/data/writing'
 import { DATA_SETS } from '../src/lib/questionGenerator'
 
 export interface Phrase {
@@ -46,6 +47,11 @@ export function collectPhrases(): {
       for (const q of unit.questions) add(q.speak, mod.id)
     }
   }
+
+  // --- MENULIS ---
+  for (const unit of WRITING_UNITS) for (const it of unit.items) add(it.speak, 'menulis')
+  add(WRITING_HINT, 'menulis')
+  add(WRITING_PRAISE, 'menulis')
 
   // --- MEMBACA ---
   for (const lvl of READING_LEVELS) {
