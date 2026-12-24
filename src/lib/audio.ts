@@ -318,8 +318,14 @@ function playClips(files: string[], fallbackText: string, fallback: (t: string) 
   playNext()
 }
 
+/** Not muzik yang sedang/bakal berbunyi — supaya boleh dihentikan. */
+let activeNotes: OscillatorNode[] = []
+
+/** Hentikan semua suara dan muzik (kesan bunyi butang tidak terjejas). */
 export function stopSpeaking() {
   playToken++
+  for (const o of activeNotes) o.stop()
+  activeNotes = []
   if (currentAudio) {
     currentAudio.pause()
     currentAudio = null
@@ -446,6 +452,7 @@ function musicNote(ac: AudioContext, freq: number, start: number, duration: numb
   for (const o of [body, edge]) {
     o.start(t0)
     o.stop(t0 + duration + 0.02)
+    activeNotes.push(o)
   }
 }
 

@@ -8,20 +8,27 @@
 @theme {
   --font-sans: 'Baloo 2', 'Comic Sans MS', 'Trebuchet MS', system-ui, sans-serif;
 
-  /* Duolingo-inspired palette (with blue & orange kept as our identity accents) */
-  --color-duo-green: #58cc02;
-  --color-duo-green-dark: #46a302;
-  --color-duo-blue: #1cb0f6;
-  --color-duo-blue-dark: #1595d8;
-  --color-duo-orange: #ff9600;
-  --color-duo-orange-dark: #e07f00;
-  --color-duo-red: #ff4b4b;
-  --color-duo-red-dark: #e23b3b;
-  --color-duo-purple: #ce82ff;
-  --color-duo-purple-dark: #a855e8;
+  /* Palet utama. Teks putih di atas setiap warna ini mempunyai kontras >= 4.5:1
+   * (WCAG AA) — semak semula nisbahnya sebelum menukar mana-mana nilai. */
+  --color-duo-green: #398300;
+  --color-duo-green-dark: #2a6100;
+  --color-duo-blue: #0d74b3;
+  --color-duo-blue-dark: #095685;
+  --color-duo-orange: #bf5400;
+  --color-duo-orange-dark: #933f00;
+  --color-duo-red: #d63333;
+  --color-duo-red-dark: #a82424;
+  --color-duo-purple: #9548d6;
+  --color-duo-purple-dark: #702ca8;
+  /* Versi terang: hanya untuk lukisan, dakwat & bar kemajuan (tiada teks di atasnya). */
+  --color-duo-green-bright: #58cc02;
+  --color-duo-blue-bright: #1cb0f6;
+  --color-duo-orange-bright: #ff9600;
+  --color-duo-red-bright: #ff4b4b;
+  --color-duo-purple-bright: #ce82ff;
   --color-duo-yellow: #ffc800;
   --color-duo-ink: #4b4b4b;
-  --color-duo-wolf: #777777;
+  --color-duo-wolf: #666666;
   --color-duo-swan: #e5e5e5;
   --color-duo-snow: #f7f7f7;
 }
@@ -45,6 +52,8 @@ body {
 
 /* Big friendly tap targets never show the text cursor */
 button {
+  /* Elak zum ketik-dua-kali semasa bermain; cubit untuk zum masih berfungsi. */
+  touch-action: manipulation;
   font-family: inherit;
   cursor: pointer;
 }
@@ -168,7 +177,7 @@ button {
     position: relative;
     height: 100%;
     border-radius: 9999px;
-    background: var(--color-duo-green);
+    background: var(--color-duo-green-bright);
     transition: width 0.5s ease;
   }
   .duo-fill::after {
@@ -271,4 +280,27 @@ button {
 }
 .animate-float-up {
   animation: float-up 0.9s ease-out forwards;
+}
+
+/* Titik mula pada papan surih */
+@keyframes start-pulse {
+  50% {
+    transform: scale(1.8);
+  }
+}
+.animate-start-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: start-pulse 1.2s ease-in-out infinite;
+}
+
+/* Hormati tetapan "kurangkan pergerakan" pada peranti: semua animasi hiasan
+ * dimatikan (confetti kekal di luar skrin) dan elemen terus muncul. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

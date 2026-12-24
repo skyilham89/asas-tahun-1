@@ -258,8 +258,8 @@ export function TraceBoard({
       )}
 
       {/* Dakwat murid */}
-      {strokes.slice(0, pos.stroke).map((s, i) => ink(s, s.pts.length - 1, 'var(--color-duo-green)', `siap-${i}`))}
-      {active?.kind === 'line' && pos.idx > 0 && ink(active, pos.idx, 'var(--color-duo-blue)', 'aktif')}
+      {strokes.slice(0, pos.stroke).map((s, i) => ink(s, s.pts.length - 1, 'var(--color-duo-green-bright)', `siap-${i}`))}
+      {active?.kind === 'line' && pos.idx > 0 && ink(active, pos.idx, 'var(--color-duo-blue-bright)', 'aktif')}
 
       {/* Arah goresan semasa */}
       {guided && !pen && active?.kind === 'line' && (
@@ -290,9 +290,7 @@ export function TraceBoard({
       {/* Titik mula */}
       {(guided || nudge > 0) && !pen && target && (
         <g key={`${pos.stroke}-${nudge}`} pointerEvents="none">
-          <circle cx={target.x} cy={target.y} r={6} fill="var(--color-duo-green)" opacity={0.35}>
-            <animate attributeName="r" values="6;11;6" dur="1.2s" repeatCount="indefinite" />
-          </circle>
+          <circle cx={target.x} cy={target.y} r={6} fill="var(--color-duo-green-bright)" opacity={0.35} className="animate-start-pulse" />
           <circle cx={target.x} cy={target.y} r={6} fill="var(--color-duo-green-dark)" />
           <text x={target.x} y={target.y + 3} textAnchor="middle" fontSize={8.5} fontWeight={800} fill="#fff">
             {pos.stroke + 1}
@@ -303,8 +301,8 @@ export function TraceBoard({
       {/* Tunjuk cara */}
       {pen && (
         <g pointerEvents="none">
-          {strokes.slice(0, pen.stroke).map((s, i) => ink(s, s.pts.length - 1, 'var(--color-duo-orange)', `demo-${i}`))}
-          {ink(strokes[pen.stroke], pen.idx, 'var(--color-duo-orange)', 'demo-aktif')}
+          {strokes.slice(0, pen.stroke).map((s, i) => ink(s, s.pts.length - 1, 'var(--color-duo-orange-bright)', `demo-${i}`))}
+          {ink(strokes[pen.stroke], pen.idx, 'var(--color-duo-orange-bright)', 'demo-aktif')}
           {penAt && <circle cx={penAt.x} cy={penAt.y} r={7} fill="var(--color-duo-orange-dark)" stroke="#fff" strokeWidth={2} />}
         </g>
       )}

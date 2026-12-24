@@ -1,11 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { getJawiUnit } from '../data/jawi'
-import { speak, playTap } from '../lib/audio'
+import { speak, playTap, stopSpeaking } from '../lib/audio'
 import { BackButton } from './ProfileScreen'
 
 export function JawiLearnScreen({ level, onBack }: { level: number; onBack: () => void }) {
   const unit = getJawiUnit(level)
   const [index, setIndex] = useState(0)
+
+  // Hentikan bacaan kad lama apabila bertukar kad atau keluar.
+  useEffect(() => stopSpeaking, [index])
 
   if (!unit) return null
 
@@ -17,7 +20,7 @@ export function JawiLearnScreen({ level, onBack }: { level: number; onBack: () =
         <BackButton onClick={onBack} />
         <div>
           <h2 className="text-2xl font-extrabold text-slate-700">✍️ {unit.subtitle} · Belajar</h2>
-          <p className="font-bold text-slate-500">Ketik 🔊 untuk dengar</p>
+          <p className="font-bold text-slate-600">Ketik 🔊 untuk dengar</p>
         </div>
       </div>
 
@@ -35,7 +38,7 @@ export function JawiLearnScreen({ level, onBack }: { level: number; onBack: () =
         {card.rumi && !card.title.includes(card.rumi) && (
           <div className="text-xl font-extrabold text-[color:var(--color-duo-blue)]">{card.rumi}</div>
         )}
-        <p className="max-w-md text-xl font-bold text-slate-500">{card.desc}</p>
+        <p className="max-w-md text-xl font-bold text-slate-600">{card.desc}</p>
         <button onClick={() => speak(card.speak)} className="duo-btn duo-blue px-6 py-3 text-xl">
           🔊 Dengar
         </button>
@@ -52,7 +55,7 @@ export function JawiLearnScreen({ level, onBack }: { level: number; onBack: () =
         >
           ⬅️ Sebelum
         </button>
-        <span className="font-extrabold text-slate-500">
+        <span className="font-extrabold text-slate-600">
           {index + 1} / {unit.learn.length}
         </span>
         <button

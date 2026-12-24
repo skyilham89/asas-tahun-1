@@ -25,7 +25,7 @@ export function WritingUnitScreen({
           <h2 className="text-2xl font-extrabold text-slate-700 sm:text-3xl">
             ✏️ Menulis
           </h2>
-          <p className="font-bold text-slate-500">
+          <p className="font-bold text-slate-600">
             {unlocked
               ? `${WRITING_BADGE.emoji} ${WRITING_BADGE.name} — syabas!`
               : `Siap: ${correct}/${WRITING_BADGE.requiredCorrect} → ${WRITING_BADGE.emoji} ${WRITING_BADGE.name}`}
@@ -48,7 +48,7 @@ export function WritingUnitScreen({
               <span className="text-5xl sm:text-6xl">{unit.emoji}</span>
               <div>
                 <div className="text-xl font-extrabold sm:text-2xl">{unit.subtitle}</div>
-                <div className="font-bold text-white/90">
+                <div className="font-bold text-white">
                   {unit.title} · {unit.items.length} latihan
                 </div>
               </div>

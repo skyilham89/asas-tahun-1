@@ -41,10 +41,10 @@ export function ResultScreen({
       <h2 className="text-3xl font-extrabold text-slate-700 sm:text-4xl">{message}</h2>
 
       <div className="duo-card flex flex-col items-center gap-3 p-7">
-        <p className="text-xl font-bold text-slate-500">Markah kamu</p>
+        <p className="text-xl font-bold text-slate-600">Markah kamu</p>
         <p className="text-6xl font-extrabold text-[color:var(--color-duo-green)]">
           {correct}
-          <span className="text-3xl text-slate-400">/{total}</span>
+          <span className="text-3xl text-slate-500">/{total}</span>
         </p>
         <div className="flex items-center gap-2 rounded-full bg-orange-50 px-5 py-2">
           <span className="text-3xl">⭐</span>

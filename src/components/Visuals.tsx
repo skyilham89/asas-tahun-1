@@ -217,7 +217,7 @@ function ItemGroups({ emoji, groups }: { emoji: string; groups: number[] }) {
           <span key={i}>{emoji}</span>
         ))}
       </span>
-      <span className="text-3xl font-black text-slate-500">➕</span>
+      <span className="text-3xl font-black text-slate-600">➕</span>
       <span className="flex flex-wrap justify-center gap-1 rounded-2xl bg-white/60 p-2">
         {Array.from({ length: groups[1] }, (_, i) => (
           <span key={i}>{emoji}</span>
@@ -273,7 +273,7 @@ function Sequence({ numbers }: { numbers: (number | null)[] }) {
 
 /** Pecahan: bulatan (pai) atau segi empat tepat dibahagi sama rata. */
 function FractionView({ shape, parts, shaded }: { shape: 'circle' | 'rect'; parts: number; shaded: number }) {
-  const fill = 'var(--color-duo-orange)'
+  const fill = 'var(--color-duo-orange-bright)'
   const empty = '#ffffff'
   const edge = '#9a3412'
   if (shape === 'rect') {
@@ -320,7 +320,7 @@ function BarsView({ variant, bars }: { variant: 'pencil' | 'glass'; bars: { labe
           <div key={b.label} className="flex flex-col items-center gap-2">
             <div className="relative h-32 w-16 overflow-hidden rounded-b-2xl border-4 border-t-0 border-slate-400 bg-white">
               <div
-                className="absolute inset-x-0 bottom-0 bg-[color:var(--color-duo-blue)] opacity-80"
+                className="absolute inset-x-0 bottom-0 bg-[color:var(--color-duo-blue-bright)] opacity-80"
                 style={{ height: `${b.value * 10}%` }}
               />
             </div>
@@ -365,7 +365,7 @@ function Pictograph({ rows }: { rows: { emoji: string; label: string; count: num
           </span>
         </div>
       ))}
-      <p className="text-center text-xs font-bold text-slate-400">Setiap gambar mewakili 1 benda</p>
+      <p className="text-center text-sm font-bold text-slate-500">Setiap gambar mewakili 1 benda</p>
     </div>
   )
 }

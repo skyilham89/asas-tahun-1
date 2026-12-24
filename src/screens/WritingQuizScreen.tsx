@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { getWritingUnit, maxTraceMistakes, pickWritingItems } from '../data/writing'
 import { playCorrect, playTap, playWrong, speak, stopSpeaking } from '../lib/audio'
+import { scrollBehavior } from '../lib/motion'
 import { TraceBoard } from '../components/TraceBoard'
 import { SpeakerButton } from '../components/SpeakerButton'
 import { Confetti } from '../components/Confetti'
 import { ConfirmQuitDialog } from '../components/ConfirmQuitDialog'
 import { BackButton } from './ProfileScreen'
+import { useBackGuard } from '../lib/backGuard'
 import { fromWriting, type ReviewItem } from '../lib/review'
 
 const ITEM_COUNT = 6
@@ -60,9 +62,11 @@ export function WritingQuizScreen({
   // Pastikan butang pilihan kelihatan pada skrin kecil.
   useEffect(() => {
     if (status !== 'retry') return
-    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: scrollBehavior() })
     retryRef.current?.focus({ preventScroll: true })
   }, [status])
+
+  useBackGuard(requestQuit)
 
   if (!unit || !item) return null
 
@@ -131,7 +135,7 @@ export function WritingQuizScreen({
             <h3 className="text-2xl font-extrabold text-slate-800">
               {item.title} {item.emoji}
             </h3>
-            <p className="font-bold text-slate-500">Tulis dengan jari kamu</p>
+            <p className="font-bold text-slate-600">Tulis dengan jari kamu</p>
           </div>
           <SpeakerButton text={item.speak} />
         </div>

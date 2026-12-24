@@ -25,7 +25,7 @@ export function JawiUnitScreen({
           <h2 className="text-2xl font-extrabold text-slate-700 sm:text-3xl">
             ✍️ Jawi <span className="jawi text-2xl text-[color:var(--color-duo-green-dark)]">جاوي</span>
           </h2>
-          <p className="font-bold text-slate-500">
+          <p className="font-bold text-slate-600">
             {unlocked
               ? `${JAWI_BADGE.emoji} ${JAWI_BADGE.name} — syabas!`
               : `Betul: ${correct}/${JAWI_BADGE.requiredCorrect} → ${JAWI_BADGE.emoji} ${JAWI_BADGE.name}`}
@@ -48,7 +48,7 @@ export function JawiUnitScreen({
               <span className="text-5xl sm:text-6xl">{unit.emoji}</span>
               <div>
                 <div className="text-xl font-extrabold sm:text-2xl">{unit.title}</div>
-                <div className="font-bold text-white/90">{unit.subtitle}</div>
+                <div className="font-bold text-white">{unit.subtitle}</div>
               </div>
             </div>
             <div className="flex gap-3">

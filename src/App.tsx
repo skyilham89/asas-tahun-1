@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import type { Badge, Profile } from './types'
 import { TOPICS } from './data/topics'
 import { READING_BADGE } from './data/reading'
 import { SCIENCE_BADGE } from './data/science'
 import { JAWI_BADGE } from './data/jawi'
-import { getActiveName, loadProfiles, saveProfiles, setActiveName } from './lib/storage'
+import { changeProfiles, getActiveName, loadProfiles, onProfilesChanged, setActiveName } from './lib/storage'
+import { stopSpeaking } from './lib/audio'
+import { restoreScreen, useScreenHistory } from './lib/screenHistory'
 import { HomeScreen } from './screens/HomeScreen'
 import { ProfileScreen } from './screens/ProfileScreen'
 import { CategoryScreen } from './screens/CategoryScreen'
@@ -31,7 +33,7 @@ import { SubjectUnitScreen, type SubjectMode } from './screens/SubjectUnitScreen
 import { SubjectLearnScreen } from './screens/SubjectLearnScreen'
 import { SubjectQuizScreen, type SubjectResult } from './screens/SubjectQuizScreen'
 
-type Screen =
+export type Screen =
   | { name: 'home' }
   | { name: 'profiles' }
   | { name: 'category' }
@@ -112,12 +114,19 @@ interface JawiFinishData {
 export default function App() {
   const [profiles, setProfiles] = useState<Profile[]>(() => loadProfiles())
   const [activeName, setActive] = useState<string | null>(() => getActiveName())
-  const [screen, setScreen] = useState<Screen>({ name: 'home' })
+  const [screen, setScreen] = useState<Screen>(() =>
+    restoreScreen(loadProfiles().some((p) => p.name === getActiveName())),
+  )
 
-  // Kekalkan profil di Local Storage setiap kali berubah.
-  useEffect(() => {
-    saveProfiles(profiles)
-  }, [profiles])
+  useScreenHistory(screen, setScreen)
+
+  // Setiap skrin baharu bermula di atas dan senyap.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0)
+    return stopSpeaking
+  }, [screen])
+
+  useEffect(() => onProfilesChanged(() => setProfiles(loadProfiles())), [])
 
   useEffect(() => {
     setActiveName(activeName)
@@ -129,7 +138,32 @@ export default function App() {
   )
 
   function updateActive(mutate: (p: Profile) => Profile) {
-    setProfiles((prev) => prev.map((p) => (p.name === activeName ? mutate(p) : p)))
+    setProfiles(changeProfiles((latest) => latest.map((p) => (p.name === activeName ? mutate(p) : p))))
+  }
+
+  /**
+   * Tambah bintang & kemajuan selepas satu kuiz, buka lencana yang layak dan
+   * pulangkan lencana baharu. `gains` = kunci kemajuan → jumlah betul.
+   */
+  function award(
+    gains: Record<string, number>,
+    badges: { key: string; badge: Badge }[],
+    extra: (p: Profile) => Partial<Profile> = () => ({}),
+  ): Badge[] {
+    let earned: Badge[] = []
+    updateActive((p) => {
+      const progress = { ...p.progress }
+      let stars = p.stars
+      for (const [key, count] of Object.entries(gains)) {
+        progress[key] = (progress[key] ?? 0) + count
+        stars += count
+      }
+      earned = badges
+        .filter(({ key, badge }) => (progress[key] ?? 0) >= badge.requiredCorrect && !p.badges.includes(badge.id))
+        .map(({ badge }) => badge)
+      return { ...p, stars, progress, badges: [...p.badges, ...earned.map((b) => b.id)], ...extra(p) }
+    })
+    return earned
   }
 
   // ---- Ulang Kaji: simpan soalan silap daripada mana-mana kuiz ----
@@ -140,178 +174,65 @@ export default function App() {
   // ---- Tamat Ulang Kaji Harian ----
   function handleReviewFinish(result: ReviewResult) {
     if (!activeProfile) return
-    const progress = (activeProfile.progress[REVIEW_PROGRESS] ?? 0) + result.correct
-    const reached = progress >= REVIEW_BADGE.requiredCorrect
-    const newBadges = reached && !activeProfile.badges.includes(REVIEW_BADGE.id) ? [REVIEW_BADGE] : []
-
-    updateActive((p) => ({
-      ...p,
-      stars: p.stars + result.correct,
-      progress: { ...p.progress, [REVIEW_PROGRESS]: progress },
-      badges: [...p.badges, ...newBadges.map((b) => b.id)],
-      review: completeReviewDay(p),
-    }))
-
-    setScreen({
-      name: 'review-result',
-      data: { ...result, starsEarned: result.correct, newBadges, streak: completeReviewDay(activeProfile).streak },
+    let streak = 1
+    const newBadges = award({ [REVIEW_PROGRESS]: result.correct }, [{ key: REVIEW_PROGRESS, badge: REVIEW_BADGE }], (p) => {
+      const review = completeReviewDay(p)
+      streak = review.streak
+      return { review }
     })
+    setScreen({ name: 'review-result', data: { ...result, starsEarned: result.correct, newBadges, streak } })
   }
 
   // ---- Tamat kuiz Matematik ----
   function handleFinish(result: QuizResult) {
     if (!activeProfile) return
-    const starsEarned = result.correct
-
-    const newProgress = { ...activeProfile.progress }
-    for (const [topicId, count] of Object.entries(result.correctByTopic)) {
-      newProgress[topicId] = (newProgress[topicId] ?? 0) + (count ?? 0)
-    }
-
-    const newBadges: Badge[] = []
-    for (const topic of TOPICS) {
-      const reached = (newProgress[topic.id] ?? 0) >= topic.badge.requiredCorrect
-      const alreadyHas = activeProfile.badges.includes(topic.badge.id)
-      if (reached && !alreadyHas) newBadges.push(topic.badge)
-    }
-
-    updateActive((p) => ({
-      ...p,
-      stars: p.stars + starsEarned,
-      progress: newProgress,
-      badges: [...p.badges, ...newBadges.map((b) => b.id)],
-    }))
-
+    const newBadges = award(
+      result.correctByTopic as Record<string, number>,
+      TOPICS.map((t) => ({ key: t.id, badge: t.badge })),
+    )
     setScreen({
       name: 'result',
-      data: { total: result.total, correct: result.correct, starsEarned, newBadges, mode: result.mode },
+      data: { total: result.total, correct: result.correct, starsEarned: result.correct, newBadges, mode: result.mode },
     })
   }
 
   // ---- Tamat kuiz Membaca ----
   function handleReadingFinish(result: ReadingResult) {
     if (!activeProfile) return
-    const starsEarned = result.correct
-
-    const newProgress = { ...activeProfile.progress }
-    newProgress['membaca'] = (newProgress['membaca'] ?? 0) + result.correct
-
-    const newBadges: Badge[] = []
-    const reached = newProgress['membaca'] >= READING_BADGE.requiredCorrect
-    if (reached && !activeProfile.badges.includes(READING_BADGE.id)) newBadges.push(READING_BADGE)
-
-    updateActive((p) => ({
-      ...p,
-      stars: p.stars + starsEarned,
-      progress: newProgress,
-      badges: [...p.badges, ...newBadges.map((b) => b.id)],
-    }))
-
-    setScreen({
-      name: 'reading-result',
-      data: { level: result.level, total: result.total, correct: result.correct, starsEarned, newBadges },
-    })
+    const newBadges = award({ membaca: result.correct }, [{ key: 'membaca', badge: READING_BADGE }])
+    setScreen({ name: 'reading-result', data: { ...result, starsEarned: result.correct, newBadges } })
   }
 
   // ---- Tamat kuiz Sains ----
   function handleScienceFinish(result: ScienceResult) {
     if (!activeProfile) return
-    const starsEarned = result.correct
-
-    const newProgress = { ...activeProfile.progress }
-    newProgress['sains'] = (newProgress['sains'] ?? 0) + result.correct
-
-    const newBadges: Badge[] = []
-    const reached = newProgress['sains'] >= SCIENCE_BADGE.requiredCorrect
-    if (reached && !activeProfile.badges.includes(SCIENCE_BADGE.id)) newBadges.push(SCIENCE_BADGE)
-
-    updateActive((p) => ({
-      ...p,
-      stars: p.stars + starsEarned,
-      progress: newProgress,
-      badges: [...p.badges, ...newBadges.map((b) => b.id)],
-    }))
-
-    setScreen({
-      name: 'science-result',
-      data: { level: result.level, total: result.total, correct: result.correct, starsEarned, newBadges },
-    })
+    const newBadges = award({ sains: result.correct }, [{ key: 'sains', badge: SCIENCE_BADGE }])
+    setScreen({ name: 'science-result', data: { ...result, starsEarned: result.correct, newBadges } })
   }
 
   // ---- Tamat kuiz Jawi ----
   function handleJawiFinish(result: JawiResult) {
     if (!activeProfile) return
-    const starsEarned = result.correct
-
-    const newProgress = { ...activeProfile.progress }
-    newProgress['jawi'] = (newProgress['jawi'] ?? 0) + result.correct
-
-    const newBadges: Badge[] = []
-    const reached = newProgress['jawi'] >= JAWI_BADGE.requiredCorrect
-    if (reached && !activeProfile.badges.includes(JAWI_BADGE.id)) newBadges.push(JAWI_BADGE)
-
-    updateActive((p) => ({
-      ...p,
-      stars: p.stars + starsEarned,
-      progress: newProgress,
-      badges: [...p.badges, ...newBadges.map((b) => b.id)],
-    }))
-
-    setScreen({
-      name: 'jawi-result',
-      data: { level: result.level, total: result.total, correct: result.correct, starsEarned, newBadges },
-    })
+    const newBadges = award({ jawi: result.correct }, [{ key: 'jawi', badge: JAWI_BADGE }])
+    setScreen({ name: 'jawi-result', data: { ...result, starsEarned: result.correct, newBadges } })
   }
 
   // ---- Tamat cabaran Menulis ----
   function handleWritingFinish(result: WritingResult) {
     if (!activeProfile) return
-    const starsEarned = result.correct
-
-    const newProgress = { ...activeProfile.progress }
-    newProgress['menulis'] = (newProgress['menulis'] ?? 0) + result.correct
-
-    const newBadges: Badge[] = []
-    const reached = newProgress['menulis'] >= WRITING_BADGE.requiredCorrect
-    if (reached && !activeProfile.badges.includes(WRITING_BADGE.id)) newBadges.push(WRITING_BADGE)
-
-    updateActive((p) => ({
-      ...p,
-      stars: p.stars + starsEarned,
-      progress: newProgress,
-      badges: [...p.badges, ...newBadges.map((b) => b.id)],
-    }))
-
-    setScreen({
-      name: 'writing-result',
-      data: { level: result.level, total: result.total, correct: result.correct, starsEarned, newBadges },
-    })
+    const newBadges = award({ menulis: result.correct }, [{ key: 'menulis', badge: WRITING_BADGE }])
+    setScreen({ name: 'writing-result', data: { ...result, starsEarned: result.correct, newBadges } })
   }
 
   // ---- Tamat kuiz modul subjek generik (Inggeris, Islam, Moral, dll.) ----
   function handleSubjectFinish(result: SubjectResult) {
     const mod = getSubject(result.moduleId)
     if (!activeProfile || !mod) return
-    const starsEarned = result.correct
-
-    const newProgress = { ...activeProfile.progress }
-    newProgress[mod.id] = (newProgress[mod.id] ?? 0) + result.correct
-
-    const newBadges: Badge[] = []
-    const reached = newProgress[mod.id] >= mod.badge.requiredCorrect
-    if (reached && !activeProfile.badges.includes(mod.badge.id)) newBadges.push(mod.badge)
-
-    updateActive((p) => ({
-      ...p,
-      stars: p.stars + starsEarned,
-      progress: newProgress,
-      badges: [...p.badges, ...newBadges.map((b) => b.id)],
-    }))
-
+    const newBadges = award({ [mod.id]: result.correct }, [{ key: mod.id, badge: mod.badge }])
     setScreen({
       name: 'subject-result',
       moduleId: mod.id,
-      data: { level: result.level, total: result.total, correct: result.correct, starsEarned, newBadges },
+      data: { level: result.level, total: result.total, correct: result.correct, starsEarned: result.correct, newBadges },
     })
   }
 
@@ -330,14 +251,16 @@ export default function App() {
           }}
           onCreate={(p) => {
             // Jangan sekali-kali tulis ganti profil sedia ada (elak bintang & lencana hilang).
-            setProfiles((prev) =>
-              prev.some((x) => x.name.trim().toLowerCase() === p.name.trim().toLowerCase()) ? prev : [...prev, p],
+            setProfiles(
+              changeProfiles((prev) =>
+                prev.some((x) => x.name.trim().toLowerCase() === p.name.trim().toLowerCase()) ? prev : [...prev, p],
+              ),
             )
             setActive(p.name)
             setScreen({ name: 'category' })
           }}
           onDelete={(name) => {
-            setProfiles((prev) => prev.filter((x) => x.name !== name))
+            setProfiles(changeProfiles((prev) => prev.filter((x) => x.name !== name)))
             if (activeName === name) setActive(null)
           }}
           onBack={() => setScreen({ name: 'home' })}

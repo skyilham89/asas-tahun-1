@@ -4,6 +4,7 @@ import { buildReviewSession, findWriting, subjectLabel, type ReviewItem } from '
 import { maxTraceMistakes } from '../data/writing'
 import { soundDuration } from '../data/subjects'
 import { playCorrect, playNotes, playTap, playWrong, speak, speakEnglish, stopSpeaking } from '../lib/audio'
+import { scrollBehavior } from '../lib/motion'
 import { QuestionVisualView } from '../components/Visuals'
 import { syllableColor } from '../components/SyllableWord'
 import { TraceBoard } from '../components/TraceBoard'
@@ -12,6 +13,7 @@ import { Confetti } from '../components/Confetti'
 import { ConfirmQuitDialog } from '../components/ConfirmQuitDialog'
 import { LabelCard } from './ScienceQuizScreen'
 import { BackButton } from './ProfileScreen'
+import { useBackGuard } from '../lib/backGuard'
 
 export interface ReviewResult {
   total: number
@@ -75,9 +77,11 @@ export function ReviewQuizScreen({
   // Pastikan panel maklum balas & butang "Teruskan" kelihatan pada skrin kecil.
   useEffect(() => {
     if (status !== 'wrong') return
-    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: scrollBehavior() })
     continueRef.current?.focus({ preventScroll: true })
   }, [status])
+
+  useBackGuard(requestQuit)
 
   if (!q) return null
 
@@ -168,7 +172,7 @@ export function ReviewQuizScreen({
         <div className="flex items-center gap-3">
           <div className="text-center">
             <h3 className="text-xl font-extrabold text-slate-800 sm:text-2xl">{q.prompt}</h3>
-            {q.hint && <p className="mt-1 text-base font-bold text-slate-500">{q.hint}</p>}
+            {q.hint && <p className="mt-1 text-base font-bold text-slate-600">{q.hint}</p>}
           </div>
           {body.kind !== 'listen' && <SpeakerButton text={q.speak} onSpeak={say} />}
         </div>
@@ -257,7 +261,7 @@ export function ReviewQuizScreen({
               if (status !== 'answering') {
                 if (choice === q.answer) cls = 'duo-btn duo-green'
                 else if (choice === selected) cls = 'duo-btn duo-red animate-shake'
-                else cls = 'rounded-2xl bg-slate-100 text-slate-400'
+                else cls = 'rounded-2xl bg-slate-100 text-slate-500'
               }
               return (
                 <button

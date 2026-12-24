@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { generateScienceQuiz, getScienceUnit, type ScienceQuestion } from '../data/science'
 import { playCorrect, playWrong, playTap, speak, stopSpeaking } from '../lib/audio'
+import { scrollBehavior } from '../lib/motion'
 import { SpeakerButton } from '../components/SpeakerButton'
 import { Confetti } from '../components/Confetti'
 import { ConfirmQuitDialog } from '../components/ConfirmQuitDialog'
 import { BackButton } from './ProfileScreen'
+import { useBackGuard } from '../lib/backGuard'
 import { fromScience, type ReviewItem } from '../lib/review'
 
 const QUESTION_COUNT = 8
@@ -69,7 +71,7 @@ export function ScienceQuizScreen({
     if (status !== 'wrong') return
     // Skrol ke hujung dokumen (bukan scrollIntoView — animasi pop-in bermula pada skala 0.6
     // jadi butang nampak seolah-olah sudah dalam paparan).
-    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: scrollBehavior() })
     continueRef.current?.focus({ preventScroll: true })
   }, [status])
 
@@ -91,6 +93,8 @@ export function ScienceQuizScreen({
     const choices = [...letterOf].sort()
     return { letterOf, choices, answerLetter: letterOf[q.targetIndex] }
   }, [qi, q])
+
+  useBackGuard(requestQuit)
 
   if (!q || !unit) return null
 
@@ -150,7 +154,7 @@ export function ScienceQuizScreen({
         <BackButton onClick={requestQuit} />
         <div className="flex-1">
           <div className="duo-track h-5">
-            <div className="duo-fill" style={{ width: `${progressPct}%`, background: 'var(--color-duo-green)' }} />
+            <div className="duo-fill" style={{ width: `${progressPct}%`, background: 'var(--color-duo-green-bright)' }} />
           </div>
         </div>
         <div className="duo-chip text-lg text-[color:var(--color-duo-green-dark)]">
@@ -245,7 +249,7 @@ function ChoiceGrid({
         if (status !== 'answering') {
           if (isAnswer) cls = 'duo-btn duo-green'
           else if (isPicked) cls = 'duo-btn duo-red animate-shake'
-          else cls = 'rounded-2xl bg-slate-100 text-slate-400'
+          else cls = 'rounded-2xl bg-slate-100 text-slate-500'
         }
         return (
           <button
@@ -287,7 +291,7 @@ export function LabelCard({
 }) {
   return (
     <>
-      <p className="text-center text-base font-bold text-slate-500">
+      <p className="text-center text-base font-bold text-slate-600">
         Cari bahagian itu, lihat hurufnya, kemudian ketik huruf yang sama 👇
       </p>
 
@@ -335,7 +339,7 @@ export function LabelCard({
           if (status !== 'answering') {
             if (isAnswer) cls = 'duo-btn duo-green'
             else if (isPicked) cls = 'duo-btn duo-red animate-shake'
-            else cls = 'rounded-2xl bg-slate-100 text-slate-400'
+            else cls = 'rounded-2xl bg-slate-100 text-slate-500'
           }
           return (
             <button
@@ -360,7 +364,7 @@ export function LabelCard({
 // (kanan) diletakkan jauh antara satu sama lain supaya mudah dilabel. Emoji
 // burung tunggal tidak menunjukkan ketiga-tiga bahagian dengan jelas.
 function BirdDiagram() {
-  const blue = 'var(--color-duo-blue)'
+  const blue = 'var(--color-duo-blue-bright)'
   return (
     <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100">
       {/* Kaki */}
@@ -389,7 +393,7 @@ function PlantDiagram() {
       {/* Bunga di atas */}
       <div className="absolute left-1/2 top-[8%] -translate-x-1/2 text-6xl">🌻</div>
       {/* Batang */}
-      <div className="absolute left-1/2 top-[30%] h-[42%] w-3 -translate-x-1/2 rounded-full bg-[color:var(--color-duo-green)]" />
+      <div className="absolute left-1/2 top-[30%] h-[42%] w-3 -translate-x-1/2 rounded-full bg-[color:var(--color-duo-green-bright)]" />
       {/* Daun di sisi batang */}
       <div className="absolute left-[62%] top-[42%] -translate-y-1/2 text-5xl">🍃</div>
       {/* Tanah */}
@@ -433,7 +437,7 @@ function SortCard({
           if (status !== 'answering') {
             if (isAnswer) cls = 'duo-btn duo-green'
             else if (isPicked) cls = 'duo-btn duo-red animate-shake'
-            else cls = 'rounded-2xl bg-slate-100 text-slate-400'
+            else cls = 'rounded-2xl bg-slate-100 text-slate-500'
           }
           return (
             <button

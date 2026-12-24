@@ -3,11 +3,13 @@ import type { Question, TopicId } from '../types'
 import { generateQuestion, generateRandomQuestion } from '../lib/questionGenerator'
 import { getTopic } from '../data/topics'
 import { playCorrect, playWrong, playTap, speak, stopSpeaking } from '../lib/audio'
+import { scrollBehavior } from '../lib/motion'
 import { QuestionVisualView } from '../components/Visuals'
 import { SpeakerButton } from '../components/SpeakerButton'
 import { Confetti } from '../components/Confetti'
 import { ConfirmQuitDialog } from '../components/ConfirmQuitDialog'
 import { BackButton } from './ProfileScreen'
+import { useBackGuard } from '../lib/backGuard'
 import { fromMath, type ReviewItem } from '../lib/review'
 import type { QuizMode } from './TopicScreen'
 
@@ -104,9 +106,11 @@ export function QuizScreen({
     if (status !== 'wrong') return
     // Skrol ke hujung dokumen (bukan scrollIntoView — animasi pop-in bermula pada skala 0.6
     // jadi butang nampak seolah-olah sudah dalam paparan).
-    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: scrollBehavior() })
     continueRef.current?.focus({ preventScroll: true })
   }, [status])
+
+  useBackGuard(requestQuit)
 
   function requestQuit() {
     // Belum jawab apa-apa — tiada kemajuan untuk hilang, terus keluar.
@@ -180,7 +184,7 @@ export function QuizScreen({
               className="duo-fill"
               style={{
                 width: `${Math.max(0, progressPct)}%`,
-                background: isChallenge ? 'var(--color-duo-red)' : 'var(--color-duo-green)',
+                background: isChallenge ? 'var(--color-duo-red-bright)' : 'var(--color-duo-green-bright)',
               }}
             />
           </div>
@@ -225,7 +229,7 @@ export function QuizScreen({
             if (status !== 'answering') {
               if (isAnswer) cls = 'duo-btn duo-green'
               else if (isPicked) cls = 'duo-btn duo-red animate-shake'
-              else cls = 'rounded-2xl bg-slate-100 text-slate-400'
+              else cls = 'rounded-2xl bg-slate-100 text-slate-500'
             }
             return (
               <button

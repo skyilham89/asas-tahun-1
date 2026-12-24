@@ -23,7 +23,7 @@ export function ReadingLevelScreen({
         <BackButton onClick={onBack} />
         <div className="flex-1">
           <h2 className="text-2xl font-extrabold text-slate-700 sm:text-3xl">📖 Membaca</h2>
-          <p className="font-bold text-slate-500">
+          <p className="font-bold text-slate-600">
             {unlocked
               ? `${READING_BADGE.emoji} ${READING_BADGE.name} — syabas!`
               : `Betul: ${correct}/${READING_BADGE.requiredCorrect} → ${READING_BADGE.emoji} ${READING_BADGE.name}`}
@@ -46,7 +46,7 @@ export function ReadingLevelScreen({
               <span className="text-5xl sm:text-6xl">{lvl.emoji}</span>
               <div>
                 <div className="text-xl font-extrabold sm:text-2xl">{lvl.title}</div>
-                <div className="font-bold text-white/90">{lvl.subtitle}</div>
+                <div className="font-bold text-white">{lvl.subtitle}</div>
               </div>
             </div>
             <div className="flex gap-3">

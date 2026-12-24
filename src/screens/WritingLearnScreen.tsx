@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { getWritingUnit, WRITING_HINT, WRITING_PRAISE } from '../data/writing'
 import { playCorrect, playTap, speak, stopSpeaking } from '../lib/audio'
+import { scrollBehavior } from '../lib/motion'
 import { TraceBoard } from '../components/TraceBoard'
 import { BackButton } from './ProfileScreen'
 
@@ -21,7 +22,7 @@ export function WritingLearnScreen({ level, onBack }: { level: number; onBack: (
     const t = setTimeout(() => speak(item.speak), 350)
     const row = pickerRef.current
     const btn = row?.children[index] as HTMLElement | undefined
-    if (row && btn) row.scrollTo({ left: btn.offsetLeft - row.clientWidth / 2 + btn.clientWidth / 2, behavior: 'smooth' })
+    if (row && btn) row.scrollTo({ left: btn.offsetLeft - row.clientWidth / 2 + btn.clientWidth / 2, behavior: scrollBehavior() })
     return () => {
       clearTimeout(t)
       if (praiseTimer.current) clearTimeout(praiseTimer.current)
@@ -59,7 +60,7 @@ export function WritingLearnScreen({ level, onBack }: { level: number; onBack: (
         <BackButton onClick={onBack} />
         <div className="min-w-0 flex-1">
           <h2 className="text-xl font-extrabold text-slate-700 sm:text-2xl">✏️ {unit.subtitle}</h2>
-          <p className="font-bold text-slate-500">
+          <p className="font-bold text-slate-600">
             Siap {doneIds.length}/{unit.items.length}
           </p>
         </div>
@@ -87,7 +88,7 @@ export function WritingLearnScreen({ level, onBack }: { level: number; onBack: (
           {unit.jawi && <span className="jawi text-4xl font-bold !leading-tight text-slate-800">{item.label}</span>}
           <div>
             <h3 className="text-2xl font-extrabold text-slate-800">{item.title}</h3>
-            {item.example && <p className="text-lg font-bold text-slate-500">{item.example}</p>}
+            {item.example && <p className="text-lg font-bold text-slate-600">{item.example}</p>}
           </div>
           {item.emoji && <span className="text-4xl">{item.emoji}</span>}
         </div>
@@ -103,7 +104,7 @@ export function WritingLearnScreen({ level, onBack }: { level: number; onBack: (
           onMistake={() => speak(WRITING_HINT)}
         />
 
-        <p role="status" className={`text-center text-lg font-extrabold ${finished ? 'text-[color:var(--color-duo-green-dark)]' : 'text-slate-500'}`}>
+        <p role="status" className={`text-center text-lg font-extrabold ${finished ? 'text-[color:var(--color-duo-green-dark)]' : 'text-slate-600'}`}>
           {finished ? '🎉 Bagus! Cantik tulisan kamu!' : 'Mula di titik hijau, ikut anak panah'}
         </p>
 

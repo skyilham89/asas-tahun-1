@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Profile } from '../types'
 import { createProfile } from '../lib/storage'
 import { playTap } from '../lib/audio'
+import { DeleteProfileDialog } from '../components/DeleteProfileDialog'
 
 const AVATARS = ['🦁', '🐯', '🐶', '🐱', '🐵', '🐼', '🦊', '🐸', '🦄', '🐢', '🐥', '🐙']
 
@@ -35,7 +36,6 @@ export function ProfileScreen({
   }
 
   function handleDelete(target: string) {
-    playTap()
     onDelete(target)
     setConfirmName(null)
     if (profiles.length <= 1) setEditing(false)
@@ -107,38 +107,21 @@ export function ProfileScreen({
       )}
 
       {confirmName && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6">
-          <div className="animate-pop-in flex w-full max-w-sm flex-col items-center gap-4 rounded-3xl bg-white p-6 text-center shadow-2xl">
-            <span className="text-5xl">🗑️</span>
-            <h3 className="text-xl font-extrabold text-slate-800">Padam pemain "{confirmName}"?</h3>
-            <p className="font-semibold text-slate-500">Semua bintang & lencana pemain ini akan hilang. Tindakan ini tidak boleh dibatalkan.</p>
-            <div className="mt-2 flex w-full gap-3">
-              <button
-                onClick={() => {
-                  playTap()
-                  setConfirmName(null)
-                }}
-                className="duo-btn duo-white flex-1 py-3 text-lg"
-              >
-                Batal
-              </button>
-              <button onClick={() => handleDelete(confirmName)} className="duo-btn duo-red flex-1 py-3 text-lg">
-                Padam
-              </button>
-            </div>
-          </div>
-        </div>
+        <DeleteProfileDialog name={confirmName} onCancel={() => setConfirmName(null)} onDelete={() => handleDelete(confirmName)} />
       )}
 
       {creating && (
         <div className="duo-card flex flex-col gap-5 p-6">
-          <label className="text-lg font-bold text-slate-700">Nama penuh kamu:</label>
+          <label htmlFor="player-name" className="text-lg font-bold text-slate-700">
+            Nama panggilan kamu:
+          </label>
           <input
+            id="player-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleCreate()}
-            placeholder="Tulis nama penuh di sini…"
-            maxLength={40}
+            placeholder="Contoh: Aisyah"
+            maxLength={20}
             autoFocus
             aria-invalid={isDuplicate}
             aria-describedby={isDuplicate ? 'name-error' : undefined}

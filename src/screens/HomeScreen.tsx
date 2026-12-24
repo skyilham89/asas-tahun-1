@@ -7,7 +7,7 @@ export function HomeScreen({ onStart }: { onStart: () => void }) {
         <div className="animate-bounce-soft text-7xl sm:text-8xl">🧒</div>
         <div>
           <h1 className="text-4xl font-extrabold text-[color:var(--color-duo-blue)] sm:text-6xl">Asas Tahun 1</h1>
-          <p className="mt-2 text-lg font-bold text-slate-500 sm:text-2xl">Jom belajar sambil bermain! 🎉</p>
+          <p className="mt-2 text-lg font-bold text-slate-600 sm:text-2xl">Jom belajar sambil bermain! 🎉</p>
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-3 text-4xl sm:text-5xl">
@@ -28,7 +28,7 @@ export function HomeScreen({ onStart }: { onStart: () => void }) {
           Mula ▶️
         </button>
 
-        <p className="text-sm font-bold text-slate-400">Untuk murid berumur 7 tahun · KSSR Semakan</p>
+        <p className="text-sm font-bold text-slate-500">Untuk murid berumur 7 tahun · KSSR Semakan</p>
       </div>
 
       <footer className="flex flex-col items-center gap-2 pt-6">
@@ -43,7 +43,7 @@ export function HomeScreen({ onStart }: { onStart: () => void }) {
           </svg>
           Lihat kod di GitHub
         </a>
-        <p className="text-xs font-medium text-slate-400">© 2026 Ilham Tamam. Made in Jenjarom ❤️</p>
+        <p className="text-sm font-medium text-slate-500">© 2026 Ilham Tamam. Made in Jenjarom ❤️</p>
       </footer>
     </div>
   )

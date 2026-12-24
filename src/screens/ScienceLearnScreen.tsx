@@ -1,11 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { getScienceUnit } from '../data/science'
-import { speak, playTap } from '../lib/audio'
+import { speak, playTap, stopSpeaking } from '../lib/audio'
 import { BackButton } from './ProfileScreen'
 
 export function ScienceLearnScreen({ level, onBack }: { level: number; onBack: () => void }) {
   const unit = getScienceUnit(level)
   const [index, setIndex] = useState(0)
+
+  // Hentikan bacaan kad lama apabila bertukar kad atau keluar.
+  useEffect(() => stopSpeaking, [index])
 
   if (!unit) return null
 
@@ -18,7 +21,7 @@ export function ScienceLearnScreen({ level, onBack }: { level: number; onBack: (
         <BackButton onClick={onBack} />
         <div>
           <h2 className="text-2xl font-extrabold text-slate-700">🔬 {unit.subtitle} · Belajar</h2>
-          <p className="font-bold text-slate-500">Ketik 🔊 untuk dengar</p>
+          <p className="font-bold text-slate-600">Ketik 🔊 untuk dengar</p>
         </div>
       </div>
 
@@ -28,7 +31,7 @@ export function ScienceLearnScreen({ level, onBack }: { level: number; onBack: (
       >
         <div className="text-8xl">{card.emoji}</div>
         <h3 className="text-3xl font-extrabold text-slate-800">{card.title}</h3>
-        <p className="max-w-md text-xl font-bold text-slate-500">{card.desc}</p>
+        <p className="max-w-md text-xl font-bold text-slate-600">{card.desc}</p>
         <button onClick={() => speak(readAloud)} className="duo-btn duo-blue px-6 py-3 text-xl">
           🔊 Dengar
         </button>
@@ -45,7 +48,7 @@ export function ScienceLearnScreen({ level, onBack }: { level: number; onBack: (
         >
           ⬅️ Sebelum
         </button>
-        <span className="font-extrabold text-slate-500">
+        <span className="font-extrabold text-slate-600">
           {index + 1} / {unit.learn.length}
         </span>
         <button

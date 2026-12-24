@@ -27,7 +27,7 @@ export function SubjectUnitScreen({
           <h2 className="text-2xl font-extrabold text-slate-700 sm:text-3xl">
             {mod.emoji} {mod.title}
           </h2>
-          <p className="font-bold text-slate-500">
+          <p className="font-bold text-slate-600">
             {unlocked
               ? `${mod.badge.emoji} ${mod.badge.name} — syabas!`
               : `Betul: ${correct}/${mod.badge.requiredCorrect} → ${mod.badge.emoji} ${mod.badge.name}`}
@@ -50,7 +50,7 @@ export function SubjectUnitScreen({
               <span className="text-5xl sm:text-6xl">{unit.emoji}</span>
               <div>
                 <div className="text-xl font-extrabold sm:text-2xl">{unit.subtitle}</div>
-                <div className="font-bold text-white/90">
+                <div className="font-bold text-white">
                   {unit.title} · {unit.learn.length} kad · {unit.questions.length} soalan
                 </div>
               </div>

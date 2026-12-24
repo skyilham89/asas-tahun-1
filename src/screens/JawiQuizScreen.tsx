@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { generateJawiQuiz, getJawiUnit, type JawiQuestion } from '../data/jawi'
 import { playCorrect, playWrong, playTap, speak, stopSpeaking } from '../lib/audio'
+import { scrollBehavior } from '../lib/motion'
 import { SpeakerButton } from '../components/SpeakerButton'
 import { Confetti } from '../components/Confetti'
 import { ConfirmQuitDialog } from '../components/ConfirmQuitDialog'
 import { BackButton } from './ProfileScreen'
+import { useBackGuard } from '../lib/backGuard'
 import { fromJawi, type ReviewItem } from '../lib/review'
 
 const QUESTION_COUNT = 8
@@ -69,9 +71,11 @@ export function JawiQuizScreen({
     if (status !== 'wrong') return
     // Skrol ke hujung dokumen (bukan scrollIntoView — animasi pop-in bermula pada skala 0.6
     // jadi butang nampak seolah-olah sudah dalam paparan).
-    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: scrollBehavior() })
     continueRef.current?.focus({ preventScroll: true })
   }, [status])
+
+  useBackGuard(requestQuit)
 
   if (!q || !unit) return null
 
@@ -129,7 +133,7 @@ export function JawiQuizScreen({
         <BackButton onClick={requestQuit} />
         <div className="flex-1">
           <div className="duo-track h-5">
-            <div className="duo-fill" style={{ width: `${progressPct}%`, background: 'var(--color-duo-green)' }} />
+            <div className="duo-fill" style={{ width: `${progressPct}%`, background: 'var(--color-duo-green-bright)' }} />
           </div>
         </div>
         <div className="duo-chip text-lg text-[color:var(--color-duo-green-dark)]">
@@ -160,7 +164,7 @@ export function JawiQuizScreen({
             <button onClick={() => speak(q.speak)} className="text-7xl transition active:scale-90" aria-label="Dengar bunyi">
               👂
             </button>
-            <p className="text-base font-bold text-slate-500">Ketik 👂 untuk dengar semula</p>
+            <p className="text-base font-bold text-slate-600">Ketik 👂 untuk dengar semula</p>
             <JawiChoiceGrid choices={q.choices} answer={q.answer} selected={selected} status={status} onPick={(c) => answerChoice(c, q.answer)} />
           </>
         )}
@@ -235,7 +239,7 @@ function JawiChoiceGrid({
         if (status !== 'answering') {
           if (isAnswer) cls = 'duo-btn duo-green'
           else if (isPicked) cls = 'duo-btn duo-red animate-shake'
-          else cls = 'rounded-2xl bg-slate-100 text-slate-400'
+          else cls = 'rounded-2xl bg-slate-100 text-slate-500'
         }
         return (
           <button
@@ -283,7 +287,7 @@ function AsingCard({
           if (status !== 'answering') {
             if (isAnswer) cls = 'duo-btn duo-green'
             else if (isPicked) cls = 'duo-btn duo-red animate-shake'
-            else cls = 'rounded-2xl bg-slate-100 text-slate-400'
+            else cls = 'rounded-2xl bg-slate-100 text-slate-500'
           }
           return (
             <button

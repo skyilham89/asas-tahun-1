@@ -2,11 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { generateReadingQuiz, type ReadingQuestion } from '../lib/readingGenerator'
 import { getReadingLevel } from '../data/reading'
 import { playCorrect, playWrong, playTap, speak, stopSpeaking } from '../lib/audio'
+import { scrollBehavior } from '../lib/motion'
 import { syllableColor } from '../components/SyllableWord'
 import { SpeakerButton } from '../components/SpeakerButton'
 import { Confetti } from '../components/Confetti'
 import { ConfirmQuitDialog } from '../components/ConfirmQuitDialog'
 import { BackButton } from './ProfileScreen'
+import { useBackGuard } from '../lib/backGuard'
 import { fromReading, type ReviewItem } from '../lib/review'
 
 const QUESTION_COUNT = 6
@@ -84,9 +86,11 @@ export function ReadingQuizScreen({
     if (status !== 'wrong') return
     // Skrol ke hujung dokumen (bukan scrollIntoView — animasi pop-in bermula pada skala 0.6
     // jadi butang nampak seolah-olah sudah dalam paparan).
-    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: scrollBehavior() })
     continueRef.current?.focus({ preventScroll: true })
   }, [status])
+
+  useBackGuard(requestQuit)
 
   if (!q || !data) return null
 
@@ -173,7 +177,7 @@ export function ReadingQuizScreen({
         <BackButton onClick={requestQuit} />
         <div className="flex-1">
           <div className="duo-track h-5">
-            <div className="duo-fill" style={{ width: `${progressPct}%`, background: 'var(--color-duo-purple)' }} />
+            <div className="duo-fill" style={{ width: `${progressPct}%`, background: 'var(--color-duo-purple-bright)' }} />
           </div>
         </div>
         <div className="duo-chip text-lg text-[color:var(--color-duo-purple-dark)]">
@@ -273,7 +277,7 @@ function ChoiceGrid({
         if (status !== 'answering') {
           if (isAnswer) cls = 'duo-btn duo-green'
           else if (isPicked) cls = 'duo-btn duo-red animate-shake'
-          else cls = 'rounded-2xl bg-slate-100 text-slate-400'
+          else cls = 'rounded-2xl bg-slate-100 text-slate-500'
         }
         return (
           <button

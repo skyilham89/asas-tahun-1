@@ -1,12 +1,15 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { getReadingLevel } from '../data/reading'
-import { speak, playTap } from '../lib/audio'
+import { speak, playTap, stopSpeaking } from '../lib/audio'
 import { SyllableWord } from '../components/SyllableWord'
 import { BackButton } from './ProfileScreen'
 
 export function ReadingLearnScreen({ level, onBack }: { level: number; onBack: () => void }) {
   const data = getReadingLevel(level)
   const [index, setIndex] = useState(0)
+
+  // Hentikan bacaan kad lama apabila bertukar kad atau keluar.
+  useEffect(() => stopSpeaking, [index])
 
   if (!data) return null
 
@@ -15,7 +18,7 @@ export function ReadingLearnScreen({ level, onBack }: { level: number; onBack: (
       <BackButton onClick={onBack} />
       <div>
         <h2 className="text-2xl font-extrabold text-slate-700">📖 {data.title} · Belajar</h2>
-        <p className="font-bold text-slate-500">{data.subtitle}</p>
+        <p className="font-bold text-slate-600">{data.subtitle}</p>
       </div>
     </div>
   )
@@ -25,7 +28,7 @@ export function ReadingLearnScreen({ level, onBack }: { level: number; onBack: (
     return (
       <div className="flex min-h-full flex-col gap-5 bg-[color:var(--color-duo-snow)] p-6">
         {header}
-        <p className="text-center text-lg font-bold text-slate-500">Ketik mana-mana petak untuk dengar bunyinya 👂</p>
+        <p className="text-center text-lg font-bold text-slate-600">Ketik mana-mana petak untuk dengar bunyinya 👂</p>
         <div className="flex flex-col items-center gap-2">
           {data.syllableChart.map((row, r) => (
             <div key={r} className="flex gap-2">
@@ -83,7 +86,7 @@ export function ReadingLearnScreen({ level, onBack }: { level: number; onBack: (
       <div className="duo-card flex flex-1 flex-col items-center justify-center gap-6 p-6">
         <div className="text-8xl">{word.image}</div>
         <SyllableWord syllables={word.syllables} className="gap-1 text-5xl sm:text-6xl" />
-        <p className="text-sm font-semibold text-slate-400">Ketik setiap suku kata untuk dengar</p>
+        <p className="text-sm font-semibold text-slate-500">Ketik setiap suku kata untuk dengar</p>
         <button onClick={() => speak(word.word)} className="duo-btn duo-red px-6 py-3 text-xl">
           🔊 Baca "{word.word}"
         </button>
@@ -111,7 +114,7 @@ function Nav({ index, total, onPrev, onNext }: { index: number; total: number; o
       >
         ⬅️ Sebelum
       </button>
-      <span className="font-extrabold text-slate-500">
+      <span className="font-extrabold text-slate-600">
         {index + 1} / {total}
       </span>
       <button

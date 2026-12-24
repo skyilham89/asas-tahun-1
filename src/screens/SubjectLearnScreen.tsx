@@ -1,12 +1,15 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { SubjectModule } from '../data/subjects/types'
 import { getSubjectUnit } from '../data/subjects'
-import { playNotes, playTap, speak, speakEnglish } from '../lib/audio'
+import { playNotes, playTap, speak, speakEnglish, stopSpeaking } from '../lib/audio'
 import { BackButton } from './ProfileScreen'
 
 export function SubjectLearnScreen({ mod, level, onBack }: { mod: SubjectModule; level: number; onBack: () => void }) {
   const unit = getSubjectUnit(mod, level)
   const [index, setIndex] = useState(0)
+
+  // Hentikan bacaan kad lama apabila bertukar kad atau keluar.
+  useEffect(() => stopSpeaking, [index])
 
   if (!unit) return null
 
@@ -22,7 +25,7 @@ export function SubjectLearnScreen({ mod, level, onBack }: { mod: SubjectModule;
           <h2 className="text-2xl font-extrabold text-slate-700">
             {mod.emoji} {unit.subtitle} · Belajar
           </h2>
-          <p className="font-bold text-slate-500">Ketik 🔊 untuk dengar</p>
+          <p className="font-bold text-slate-600">Ketik 🔊 untuk dengar</p>
         </div>
       </div>
 
@@ -32,7 +35,7 @@ export function SubjectLearnScreen({ mod, level, onBack }: { mod: SubjectModule;
         ) : null}
         <div className={card.glyph ? 'text-5xl' : 'text-8xl'}>{card.emoji}</div>
         <h3 className="text-3xl font-extrabold text-slate-800">{card.title}</h3>
-        <p className="max-w-md text-xl font-bold text-slate-500">{card.desc}</p>
+        <p className="max-w-md text-xl font-bold text-slate-600">{card.desc}</p>
         <div className="flex flex-wrap justify-center gap-3">
           <button onClick={() => say(readAloud)} className="duo-btn duo-blue px-6 py-3 text-xl">
             🔊 Dengar
@@ -56,7 +59,7 @@ export function SubjectLearnScreen({ mod, level, onBack }: { mod: SubjectModule;
         >
           ⬅️ Sebelum
         </button>
-        <span className="font-extrabold text-slate-500">
+        <span className="font-extrabold text-slate-600">
           {index + 1} / {unit.learn.length}
         </span>
         <button

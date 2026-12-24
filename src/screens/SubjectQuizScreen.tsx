@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SubjectModule, SubjectQuestion } from '../data/subjects/types'
 import { generateSubjectQuiz, getSubjectUnit, soundDuration } from '../data/subjects'
 import { playCorrect, playNotes, playTap, playWrong, speak, speakEnglish, stopSpeaking } from '../lib/audio'
+import { scrollBehavior } from '../lib/motion'
 import { SpeakerButton } from '../components/SpeakerButton'
 import { Confetti } from '../components/Confetti'
 import { ConfirmQuitDialog } from '../components/ConfirmQuitDialog'
 import { BackButton } from './ProfileScreen'
+import { useBackGuard } from '../lib/backGuard'
 import { fromSubject, type ReviewItem } from '../lib/review'
 
 const QUESTION_COUNT = 8
@@ -79,9 +81,11 @@ export function SubjectQuizScreen({
   // Pastikan panel maklum balas & butang "Teruskan" kelihatan pada skrin kecil.
   useEffect(() => {
     if (status !== 'wrong') return
-    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: scrollBehavior() })
     continueRef.current?.focus({ preventScroll: true })
   }, [status])
+
+  useBackGuard(requestQuit)
 
   if (!q || !unit) return null
 
@@ -136,7 +140,7 @@ export function SubjectQuizScreen({
         <BackButton onClick={requestQuit} />
         <div className="flex-1">
           <div className="duo-track h-5">
-            <div className="duo-fill" style={{ width: `${progressPct}%`, background: 'var(--color-duo-green)' }} />
+            <div className="duo-fill" style={{ width: `${progressPct}%`, background: 'var(--color-duo-green-bright)' }} />
           </div>
         </div>
         <div className="duo-chip text-lg text-[color:var(--color-duo-green-dark)]">
@@ -153,7 +157,7 @@ export function SubjectQuizScreen({
         <div className="flex items-center gap-3">
           <div className="text-center">
             <h3 className="text-xl font-extrabold text-slate-800 sm:text-2xl">{q.prompt}</h3>
-            {q.hint && <p className="mt-1 text-base font-bold text-slate-400">{q.hint}</p>}
+            {q.hint && <p className="mt-1 text-base font-bold text-slate-500">{q.hint}</p>}
           </div>
           <SpeakerButton text={q.speak} onSpeak={say} />
         </div>
@@ -191,7 +195,7 @@ export function SubjectQuizScreen({
             if (status !== 'answering') {
               if (isAnswer) cls = 'duo-btn duo-green'
               else if (isPicked) cls = 'duo-btn duo-red animate-shake'
-              else cls = 'rounded-2xl bg-slate-100 text-slate-400'
+              else cls = 'rounded-2xl bg-slate-100 text-slate-500'
             }
             return (
               <button

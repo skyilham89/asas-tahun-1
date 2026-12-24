@@ -24,7 +24,7 @@ export function TopicScreen({
           <h2 className="text-2xl font-extrabold text-slate-700 sm:text-3xl">
             Hai {profile.avatar} {profile.name}!
           </h2>
-          <p className="font-bold text-slate-500">Pilih tajuk untuk berlatih</p>
+          <p className="font-bold text-slate-600">Pilih tajuk untuk berlatih</p>
         </div>
         <div className="duo-chip text-lg text-[color:var(--color-duo-orange)]">⭐ {profile.stars}</div>
       </div>
@@ -45,8 +45,8 @@ export function TopicScreen({
               <span className="text-5xl sm:text-6xl">{t.emoji}</span>
               <div className="flex-1">
                 <div className="text-xl font-extrabold sm:text-2xl">{t.title}</div>
-                <div className="font-bold text-white/90">{t.subtitle}</div>
-                <div className="mt-1 text-sm font-bold text-white/90">
+                <div className="font-bold text-white">{t.subtitle}</div>
+                <div className="mt-1 text-sm font-bold text-white">
                   {unlocked ? `${t.badge.emoji} ${t.badge.name}` : `Betul: ${correct}/${t.badge.requiredCorrect} → ${t.badge.emoji}`}
                 </div>
               </div>
@@ -65,7 +65,7 @@ export function TopicScreen({
         <span className="text-4xl">⏱️</span>
         <div>
           <div className="text-xl font-extrabold sm:text-2xl">Cabaran Masa!</div>
-          <div className="font-bold text-white/90">Berapa banyak boleh jawab dalam 60 saat?</div>
+          <div className="font-bold text-white">Berapa banyak boleh jawab dalam 60 saat?</div>
         </div>
       </button>
     </div>

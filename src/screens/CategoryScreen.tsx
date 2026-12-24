@@ -27,7 +27,7 @@ export function CategoryScreen({
           <h2 className="text-2xl font-extrabold text-slate-700 sm:text-3xl">
             Hai {profile.avatar} {profile.name}!
           </h2>
-          <p className="font-bold text-slate-500">Kamu nak belajar apa hari ini?</p>
+          <p className="font-bold text-slate-600">Kamu nak belajar apa hari ini?</p>
         </div>
         <div className="duo-chip text-lg text-[color:var(--color-duo-orange)]">⭐ {profile.stars}</div>
       </div>
@@ -67,7 +67,7 @@ export function CategoryScreen({
         >
           <span className="text-5xl sm:text-6xl">🧮</span>
           <span className="text-lg font-extrabold leading-tight sm:text-xl">Matematik</span>
-          <span className="text-xs font-bold leading-snug text-white/90 sm:text-sm">Nombor, tambah, wang & lagi</span>
+          <span className="text-sm font-bold leading-snug text-white">Nombor, tambah, wang & lagi</span>
         </button>
 
         <button
@@ -79,7 +79,7 @@ export function CategoryScreen({
         >
           <span className="text-5xl sm:text-6xl">📖</span>
           <span className="text-lg font-extrabold leading-tight sm:text-xl">Membaca</span>
-          <span className="text-xs font-bold leading-snug text-white/90 sm:text-sm">Mengeja, suku kata & ayat</span>
+          <span className="text-sm font-bold leading-snug text-white">Mengeja, suku kata & ayat</span>
         </button>
 
         <button
@@ -91,7 +91,7 @@ export function CategoryScreen({
         >
           <span className="text-5xl sm:text-6xl">✏️</span>
           <span className="text-lg font-extrabold leading-tight sm:text-xl">Menulis</span>
-          <span className="text-xs font-bold leading-snug text-white/90 sm:text-sm">Surih huruf, nombor & Jawi</span>
+          <span className="text-sm font-bold leading-snug text-white">Surih huruf, nombor & Jawi</span>
         </button>
 
         <button
@@ -103,7 +103,7 @@ export function CategoryScreen({
         >
           <span className="text-5xl sm:text-6xl">🔬</span>
           <span className="text-lg font-extrabold leading-tight sm:text-xl">Sains</span>
-          <span className="text-xs font-bold leading-snug text-white/90 sm:text-sm">Deria, haiwan, tumbuhan & benda hidup</span>
+          <span className="text-sm font-bold leading-snug text-white">Deria, haiwan, tumbuhan & benda hidup</span>
         </button>
 
         <button
@@ -115,7 +115,7 @@ export function CategoryScreen({
         >
           <span className="jawi text-4xl font-bold leading-[3rem] sm:text-5xl">جاوي</span>
           <span className="text-lg font-extrabold leading-tight sm:text-xl">✍️ Jawi</span>
-          <span className="text-xs font-bold leading-snug text-white/90 sm:text-sm">Huruf, sambung & baca perkataan</span>
+          <span className="text-sm font-bold leading-snug text-white">Huruf, sambung & baca perkataan</span>
         </button>
 
         {SUBJECT_MODULES.map((mod) => (
@@ -129,7 +129,7 @@ export function CategoryScreen({
           >
             <span className="text-5xl sm:text-6xl">{mod.emoji}</span>
             <span className="text-lg font-extrabold leading-tight sm:text-xl">{mod.title}</span>
-            <span className="text-xs font-bold leading-snug text-white/90 sm:text-sm">{mod.tagline}</span>
+            <span className="text-sm font-bold leading-snug text-white">{mod.tagline}</span>
           </button>
         ))}
       </div>
