@@ -5,6 +5,7 @@ import { SpeakerButton } from '../components/SpeakerButton'
 import { Confetti } from '../components/Confetti'
 import { ConfirmQuitDialog } from '../components/ConfirmQuitDialog'
 import { BackButton } from './ProfileScreen'
+import { fromJawi, type ReviewItem } from '../lib/review'
 
 const QUESTION_COUNT = 8
 
@@ -19,10 +20,13 @@ type Status = 'answering' | 'correct' | 'wrong'
 export function JawiQuizScreen({
   level,
   onFinish,
+  onWrong,
   onQuit,
 }: {
   level: number
   onFinish: (r: JawiResult) => void
+  /** Simpan soalan silap untuk Ulang Kaji. */
+  onWrong: (item: ReviewItem) => void
   onQuit: () => void
 }) {
   const unit = getJawiUnit(level)
@@ -102,6 +106,7 @@ export function JawiQuizScreen({
   function markWrong() {
     playWrong()
     setStatus('wrong')
+    onWrong(fromJawi(q, level))
   }
 
   function answerChoice(choice: string, answer: string) {

@@ -23,6 +23,8 @@ import { WRITING_BADGE } from './data/writing'
 import { WritingUnitScreen, type WritingMode } from './screens/WritingUnitScreen'
 import { WritingLearnScreen } from './screens/WritingLearnScreen'
 import { WritingQuizScreen, type WritingResult } from './screens/WritingQuizScreen'
+import { completeReviewDay, recordAnswer, REVIEW_BADGE, REVIEW_PROGRESS, type ReviewItem } from './lib/review'
+import { ReviewQuizScreen, type ReviewResult } from './screens/ReviewQuizScreen'
 import { ResultScreen } from './screens/ResultScreen'
 import { getSubject } from './data/subjects'
 import { SubjectUnitScreen, type SubjectMode } from './screens/SubjectUnitScreen'
@@ -48,6 +50,8 @@ type Screen =
   | { name: 'jawi-learn'; level: number }
   | { name: 'jawi-quiz'; level: number }
   | { name: 'jawi-result'; data: JawiFinishData }
+  | { name: 'review' }
+  | { name: 'review-result'; data: ReviewFinishData }
   | { name: 'writing-units' }
   | { name: 'writing-learn'; level: number }
   | { name: 'writing-quiz'; level: number }
@@ -79,6 +83,14 @@ interface ScienceFinishData {
   correct: number
   starsEarned: number
   newBadges: Badge[]
+}
+
+interface ReviewFinishData {
+  total: number
+  correct: number
+  starsEarned: number
+  newBadges: Badge[]
+  streak: number
 }
 
 interface WritingFinishData {
@@ -118,6 +130,32 @@ export default function App() {
 
   function updateActive(mutate: (p: Profile) => Profile) {
     setProfiles((prev) => prev.map((p) => (p.name === activeName ? mutate(p) : p)))
+  }
+
+  // ---- Ulang Kaji: simpan soalan silap daripada mana-mana kuiz ----
+  function handleWrong(item: ReviewItem) {
+    updateActive((p) => recordAnswer(p, item, false))
+  }
+
+  // ---- Tamat Ulang Kaji Harian ----
+  function handleReviewFinish(result: ReviewResult) {
+    if (!activeProfile) return
+    const progress = (activeProfile.progress[REVIEW_PROGRESS] ?? 0) + result.correct
+    const reached = progress >= REVIEW_BADGE.requiredCorrect
+    const newBadges = reached && !activeProfile.badges.includes(REVIEW_BADGE.id) ? [REVIEW_BADGE] : []
+
+    updateActive((p) => ({
+      ...p,
+      stars: p.stars + result.correct,
+      progress: { ...p.progress, [REVIEW_PROGRESS]: progress },
+      badges: [...p.badges, ...newBadges.map((b) => b.id)],
+      review: completeReviewDay(p),
+    }))
+
+    setScreen({
+      name: 'review-result',
+      data: { ...result, starsEarned: result.correct, newBadges, streak: completeReviewDay(activeProfile).streak },
+    })
   }
 
   // ---- Tamat kuiz Matematik ----
@@ -314,6 +352,7 @@ export default function App() {
       return (
         <CategoryScreen
           profile={activeProfile}
+          onReview={() => setScreen({ name: 'review' })}
           onPick={(c) =>
             setScreen(
               c.startsWith('subjek:')
@@ -333,6 +372,36 @@ export default function App() {
         />
       )
 
+    case 'review':
+      if (!activeProfile) {
+        setScreen({ name: 'profiles' })
+        return null
+      }
+      return (
+        <ReviewQuizScreen
+          profile={activeProfile}
+          onAnswer={(item, right) => updateActive((p) => recordAnswer(p, item, right))}
+          onFinish={handleReviewFinish}
+          onQuit={() => setScreen({ name: 'category' })}
+        />
+      )
+
+    case 'review-result': {
+      const { data } = screen
+      return (
+        <ResultScreen
+          total={data.total}
+          correct={data.correct}
+          starsEarned={data.starsEarned}
+          newBadges={data.newBadges}
+          note={data.streak > 1 ? `🔥 ${data.streak} hari berturut-turut!` : '🔥 Datang lagi esok!'}
+          onReplay={() => setScreen({ name: 'review' })}
+          onPickTopic={() => setScreen({ name: 'category' })}
+          pickLabel="🏠 Menu Utama"
+        />
+      )
+    }
+
     case 'topics':
       if (!activeProfile) {
         setScreen({ name: 'profiles' })
@@ -351,6 +420,7 @@ export default function App() {
         <QuizScreen
           mode={screen.mode}
           onFinish={handleFinish}
+          onWrong={handleWrong}
           onQuit={() => setScreen({ name: 'topics' })}
         />
       )
@@ -392,6 +462,7 @@ export default function App() {
         <ReadingQuizScreen
           level={screen.level}
           onFinish={handleReadingFinish}
+          onWrong={handleWrong}
           onQuit={() => setScreen({ name: 'reading-levels' })}
         />
       )
@@ -434,6 +505,7 @@ export default function App() {
         <ScienceQuizScreen
           level={screen.level}
           onFinish={handleScienceFinish}
+          onWrong={handleWrong}
           onQuit={() => setScreen({ name: 'science-units' })}
         />
       )
@@ -476,6 +548,7 @@ export default function App() {
         <JawiQuizScreen
           level={screen.level}
           onFinish={handleJawiFinish}
+          onWrong={handleWrong}
           onQuit={() => setScreen({ name: 'jawi-units' })}
         />
       )
@@ -518,6 +591,7 @@ export default function App() {
         <WritingQuizScreen
           level={screen.level}
           onFinish={handleWritingFinish}
+          onWrong={handleWrong}
           onQuit={() => setScreen({ name: 'writing-units' })}
         />
       )
@@ -579,6 +653,7 @@ export default function App() {
           mod={mod}
           level={screen.level}
           onFinish={handleSubjectFinish}
+          onWrong={handleWrong}
           onQuit={() => setScreen({ name: 'subject-units', moduleId: mod.id })}
         />
       )

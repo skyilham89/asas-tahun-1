@@ -7,6 +7,7 @@ import { SCIENCE_UNITS } from '../src/data/science'
 import { READING_LEVELS } from '../src/data/reading'
 import { SUBJECT_MODULES } from '../src/data/subjects'
 import { WRITING_HINT, WRITING_PRAISE, WRITING_UNITS } from '../src/data/writing'
+import { REVIEW_PHRASES } from '../src/lib/review'
 import { DATA_SETS } from '../src/lib/questionGenerator'
 
 export interface Phrase {
@@ -52,6 +53,9 @@ export function collectPhrases(): {
   for (const unit of WRITING_UNITS) for (const it of unit.items) add(it.speak, 'menulis')
   add(WRITING_HINT, 'menulis')
   add(WRITING_PRAISE, 'menulis')
+
+  // --- ULANG KAJI (arahan tambahan; soalan lain guna klip subjek asal) ---
+  for (const p of REVIEW_PHRASES) add(p, 'ulangkaji')
 
   // --- MEMBACA ---
   for (const lvl of READING_LEVELS) {

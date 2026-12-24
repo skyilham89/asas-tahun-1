@@ -11,6 +11,7 @@ export function ResultScreen({
   onReplay,
   onPickTopic,
   pickLabel = '📚 Pilih Tajuk Lain',
+  note,
 }: {
   total: number
   correct: number
@@ -19,6 +20,8 @@ export function ResultScreen({
   onReplay: () => void
   onPickTopic: () => void
   pickLabel?: string
+  /** Baris tambahan di bawah bintang (cth hari berturut-turut). */
+  note?: string
 }) {
   const perfect = total > 0 && correct === total
   const good = total > 0 && correct / total >= 0.6
@@ -47,6 +50,7 @@ export function ResultScreen({
           <span className="text-3xl">⭐</span>
           <span className="text-2xl font-extrabold text-[color:var(--color-duo-orange)]">+{starsEarned} bintang</span>
         </div>
+        {note && <p className="text-xl font-extrabold text-slate-600">{note}</p>}
       </div>
 
       {newBadges.length > 0 && (

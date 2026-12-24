@@ -2,18 +2,23 @@ import type { Profile } from '../types'
 import { playTap } from '../lib/audio'
 import { BackButton } from './ProfileScreen'
 import { SUBJECT_MODULES } from '../data/subjects'
+import { REVIEW_COUNT, reviewSummary } from '../lib/review'
 
 export type Category = 'matematik' | 'membaca' | 'menulis' | 'sains' | 'jawi' | `subjek:${string}`
 
 export function CategoryScreen({
   profile,
   onPick,
+  onReview,
   onBack,
 }: {
   profile: Profile
   onPick: (c: Category) => void
+  onReview: () => void
   onBack: () => void
 }) {
+  const review = reviewSummary(profile)
+
   return (
     <div className="flex min-h-full flex-col gap-6 bg-[color:var(--color-duo-snow)] p-6">
       <div className="flex items-center gap-3">
@@ -26,6 +31,31 @@ export function CategoryScreen({
         </div>
         <div className="duo-chip text-lg text-[color:var(--color-duo-orange)]">⭐ {profile.stars}</div>
       </div>
+
+      <button
+        onClick={() => {
+          playTap()
+          onReview()
+        }}
+        className="duo-btn duo-btn-lg duo-yellow animate-pop-in justify-start gap-4 px-5 py-4 text-left"
+      >
+        <span className="text-5xl">{review.doneToday ? '✅' : '🔁'}</span>
+        <span className="flex-1">
+          <span className="block text-xl font-extrabold leading-tight">Ulang Kaji Harian</span>
+          <span className="mt-1 block text-sm font-bold leading-snug">
+            {review.doneToday
+              ? 'Siap hari ini! Main lagi?'
+              : review.due > 0
+                ? `${REVIEW_COUNT} soalan · ${review.due} untuk dibaiki 💪`
+                : `${REVIEW_COUNT} soalan campuran`}
+          </span>
+        </span>
+        {review.streak > 0 && (
+          <span className="shrink-0 rounded-full bg-white px-3 py-1 text-lg font-extrabold" aria-label={`${review.streak} hari berturut-turut`}>
+            🔥 {review.streak}
+          </span>
+        )}
+      </button>
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         <button

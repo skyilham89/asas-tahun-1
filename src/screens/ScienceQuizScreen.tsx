@@ -5,6 +5,7 @@ import { SpeakerButton } from '../components/SpeakerButton'
 import { Confetti } from '../components/Confetti'
 import { ConfirmQuitDialog } from '../components/ConfirmQuitDialog'
 import { BackButton } from './ProfileScreen'
+import { fromScience, type ReviewItem } from '../lib/review'
 
 const QUESTION_COUNT = 8
 
@@ -19,10 +20,13 @@ type Status = 'answering' | 'correct' | 'wrong'
 export function ScienceQuizScreen({
   level,
   onFinish,
+  onWrong,
   onQuit,
 }: {
   level: number
   onFinish: (r: ScienceResult) => void
+  /** Simpan soalan silap untuk Ulang Kaji. */
+  onWrong: (item: ReviewItem) => void
   onQuit: () => void
 }) {
   const unit = getScienceUnit(level)
@@ -121,6 +125,7 @@ export function ScienceQuizScreen({
   function markWrong() {
     playWrong()
     setStatus('wrong')
+    onWrong(fromScience(q, level))
   }
 
   function answerChoice(choice: string, answer: string) {
@@ -263,7 +268,7 @@ function ChoiceGrid({
 // ---------------------------------------------------------------------------
 // Aktiviti "label": setiap bahagian ada huruf (A/B/C/D) pada gambar; budak
 // cari bahagian yang disebut, lihat hurufnya, kemudian ketik huruf yang sama.
-function LabelCard({
+export function LabelCard({
   q,
   letterOf,
   choices,

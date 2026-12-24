@@ -133,6 +133,11 @@ export function getWritingUnit(level: number): WritingUnit | undefined {
   return WRITING_UNITS.find((u) => u.level === level)
 }
 
+/** Bilangan tersasar yang masih dikira kemas. */
+export function maxTraceMistakes(glyph: Glyph): number {
+  return Math.max(2, glyph.strokes.length)
+}
+
 /** Pilih `count` item rawak untuk cabaran. */
 export function pickWritingItems(level: number, count: number): WritingItem[] {
   const pool = [...(getWritingUnit(level)?.items ?? [])]

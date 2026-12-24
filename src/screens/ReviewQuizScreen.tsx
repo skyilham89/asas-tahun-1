@@ -1,0 +1,306 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { Profile } from '../types'
+import { buildReviewSession, findWriting, subjectLabel, type ReviewItem } from '../lib/review'
+import { maxTraceMistakes } from '../data/writing'
+import { soundDuration } from '../data/subjects'
+import { playCorrect, playNotes, playTap, playWrong, speak, speakEnglish, stopSpeaking } from '../lib/audio'
+import { QuestionVisualView } from '../components/Visuals'
+import { syllableColor } from '../components/SyllableWord'
+import { TraceBoard } from '../components/TraceBoard'
+import { SpeakerButton } from '../components/SpeakerButton'
+import { Confetti } from '../components/Confetti'
+import { ConfirmQuitDialog } from '../components/ConfirmQuitDialog'
+import { LabelCard } from './ScienceQuizScreen'
+import { BackButton } from './ProfileScreen'
+
+export interface ReviewResult {
+  total: number
+  correct: number
+}
+
+type Status = 'answering' | 'correct' | 'wrong'
+
+export function ReviewQuizScreen({
+  profile,
+  onAnswer,
+  onFinish,
+  onQuit,
+}: {
+  profile: Profile
+  onAnswer: (item: ReviewItem, right: boolean) => void
+  onFinish: (r: ReviewResult) => void
+  onQuit: () => void
+}) {
+  // Sesi dibina sekali sahaja; jawapan mengubah profil tetapi bukan sesi semasa.
+  const [items] = useState(() => buildReviewSession(profile))
+  const [qi, setQi] = useState(0)
+  const [status, setStatus] = useState<Status>('answering')
+  const [selected, setSelected] = useState<string | null>(null)
+  const [confirmQuit, setConfirmQuit] = useState(false)
+  const correct = useRef(0)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const continueRef = useRef<HTMLButtonElement>(null)
+
+  const q = items[qi]
+  const total = items.length
+
+  const say = useCallback(() => {
+    if (!q) return
+    if (q.lang === 'en') speakEnglish(q.speak)
+    else speak(q.speak, q.speakParts)
+  }, [q])
+
+  // Baca soalan secara automatik; soalan bunyi dimainkan dahulu.
+  useEffect(() => {
+    if (!q) return
+    const timers: ReturnType<typeof setTimeout>[] = []
+    if (q.body.kind === 'sound') {
+      const { notes } = q.body
+      timers.push(setTimeout(() => playNotes(notes), 350))
+      timers.push(setTimeout(say, 750 + soundDuration(notes) * 1000))
+    } else {
+      timers.push(setTimeout(say, 350))
+    }
+    return () => timers.forEach(clearTimeout)
+  }, [q, say])
+
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current)
+      stopSpeaking()
+    },
+    [],
+  )
+
+  // Pastikan panel maklum balas & butang "Teruskan" kelihatan pada skrin kecil.
+  useEffect(() => {
+    if (status !== 'wrong') return
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })
+    continueRef.current?.focus({ preventScroll: true })
+  }, [status])
+
+  if (!q) return null
+
+  function goNext() {
+    if (qi + 1 >= total) {
+      onFinish({ total, correct: correct.current })
+      return
+    }
+    setStatus('answering')
+    setSelected(null)
+    setQi((i) => i + 1)
+    window.scrollTo({ top: 0 })
+  }
+
+  function mark(right: boolean) {
+    if (status !== 'answering') return
+    stopSpeaking()
+    onAnswer(q, right)
+    if (right) {
+      playCorrect()
+      correct.current += 1
+      setStatus('correct')
+      timer.current = setTimeout(goNext, 1300)
+    } else {
+      playWrong()
+      setStatus('wrong')
+    }
+  }
+
+  function pick(choice: string) {
+    if (status !== 'answering') return
+    setSelected(choice)
+    mark(choice === q.answer)
+  }
+
+  function requestQuit() {
+    stopSpeaking()
+    if (qi === 0 && status === 'answering') {
+      onQuit()
+      return
+    }
+    // Jangan bertukar soalan di belakang dialog.
+    if (timer.current) clearTimeout(timer.current)
+    setConfirmQuit(true)
+  }
+
+  const { body } = q
+  const trace = body.kind === 'trace' ? findWriting(body.itemId) : undefined
+  const emojiOnly = q.choices.every((c) => [...c].length <= 3)
+  const gridCols = q.choices.length === 3 ? (emojiOnly ? 'grid-cols-3' : 'grid-cols-1') : 'grid-cols-2'
+  const textSize = q.jawiChoices
+    ? 'jawi text-5xl'
+    : emojiOnly
+      ? 'text-4xl sm:text-5xl'
+      : q.choices.some((c) => c.length > 14)
+        ? 'text-lg sm:text-xl'
+        : 'text-2xl'
+
+  return (
+    <div className="relative flex min-h-full flex-col gap-4 bg-[color:var(--color-duo-snow)] p-5">
+      {status === 'correct' && <Confetti />}
+      {confirmQuit && (
+        <ConfirmQuitDialog
+          onStay={() => {
+            setConfirmQuit(false)
+            if (status === 'correct') timer.current = setTimeout(goNext, 600)
+          }}
+          onQuit={onQuit}
+        />
+      )}
+
+      <div className="flex items-center gap-3">
+        <BackButton onClick={requestQuit} />
+        <div className="duo-track h-5 flex-1">
+          <div className="duo-fill" style={{ width: `${(qi / total) * 100}%`, background: 'var(--color-duo-yellow)' }} />
+        </div>
+        <div className="duo-chip text-lg text-[color:var(--color-duo-green-dark)]">
+          {qi + 1}/{total}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-center gap-2 text-lg font-extrabold text-slate-600">
+        {subjectLabel(q.subject)}
+        {q.retry && <span className="rounded-full bg-[color:var(--color-duo-yellow)] px-3 py-1 text-sm text-slate-700">💪 Cuba lagi</span>}
+      </div>
+
+      <div key={qi} className="duo-card animate-pop-in flex flex-1 flex-col items-center justify-center gap-5 p-5">
+        <div className="flex items-center gap-3">
+          <div className="text-center">
+            <h3 className="text-xl font-extrabold text-slate-800 sm:text-2xl">{q.prompt}</h3>
+            {q.hint && <p className="mt-1 text-base font-bold text-slate-500">{q.hint}</p>}
+          </div>
+          {body.kind !== 'listen' && <SpeakerButton text={q.speak} onSpeak={say} />}
+        </div>
+
+        {body.kind === 'visual' && body.visual.kind !== 'none' && <QuestionVisualView visual={body.visual} />}
+        {body.kind === 'picture' && (
+          <div className="flex flex-col items-center gap-1">
+            {body.glyph && <div className={`text-7xl font-bold text-slate-800 ${body.glyphClass ?? ''}`}>{body.glyph}</div>}
+            {body.image && <div className="text-7xl sm:text-8xl">{body.image}</div>}
+            {body.caption && <div className="max-w-sm text-center text-xl font-extrabold text-slate-600">{body.caption}</div>}
+          </div>
+        )}
+        {body.kind === 'sound' && (
+          <button
+            onClick={() => playNotes(body.notes)}
+            aria-label="Main bunyi semula"
+            className="duo-btn duo-btn-lg duo-purple h-24 w-24 !rounded-full text-5xl"
+          >
+            🎵
+          </button>
+        )}
+        {body.kind === 'listen' && (
+          <button onClick={say} aria-label="Dengar semula" className="duo-btn duo-btn-lg duo-purple h-24 w-24 !rounded-full text-5xl">
+            👂
+          </button>
+        )}
+        {body.kind === 'passage' && (
+          <div className="space-y-1 rounded-2xl bg-violet-50 p-4 text-center">
+            <div className="text-5xl">{body.image}</div>
+            {body.sentences.map((s, i) => (
+              <p key={i} className="text-lg font-bold text-slate-700">
+                {s}
+              </p>
+            ))}
+          </div>
+        )}
+        {body.kind === 'gap' && (
+          <>
+            <div className="text-7xl">{body.image}</div>
+            <div className="flex items-center gap-1 text-5xl font-extrabold">
+              {body.syllables.map((s, i) =>
+                i === body.missing ? (
+                  <span key={i} className="mx-1 flex h-14 w-16 items-center justify-center rounded-2xl bg-yellow-200 text-3xl">
+                    ❓
+                  </span>
+                ) : (
+                  <span key={i} className={syllableColor(i)}>
+                    {s}
+                  </span>
+                ),
+              )}
+            </div>
+          </>
+        )}
+        {body.kind === 'label' && (
+          <LabelCard q={body.q} letterOf={body.letterOf} choices={q.choices} answer={q.answer} selected={selected} status={status} onPick={pick} />
+        )}
+        {trace && (
+          <>
+            <TraceBoard
+              glyph={trace.item.glyph}
+              ruled={trace.unit.ruled}
+              guided={q.retry}
+              demo={0}
+              label={trace.item.title}
+              onComplete={(m) => mark(m <= maxTraceMistakes(trace.item.glyph))}
+            />
+            {status === 'answering' && (
+              <button
+                onClick={() => {
+                  playTap()
+                  goNext()
+                }}
+                className="duo-btn duo-white px-5 py-3 text-lg"
+              >
+                Langkau ➡️
+              </button>
+            )}
+          </>
+        )}
+
+        {body.kind !== 'label' && q.choices.length > 0 && (
+          <div className={`grid w-full max-w-md gap-3 ${gridCols}`}>
+            {q.choices.map((choice) => {
+              let cls = 'duo-btn duo-blue'
+              if (status !== 'answering') {
+                if (choice === q.answer) cls = 'duo-btn duo-green'
+                else if (choice === selected) cls = 'duo-btn duo-red animate-shake'
+                else cls = 'rounded-2xl bg-slate-100 text-slate-400'
+              }
+              return (
+                <button
+                  key={choice}
+                  onClick={() => {
+                    playTap()
+                    pick(choice)
+                  }}
+                  disabled={status !== 'answering'}
+                  className={`px-3 py-5 font-extrabold ${textSize} ${cls}`}
+                >
+                  {choice}
+                </button>
+              )
+            })}
+          </div>
+        )}
+      </div>
+
+      {status === 'correct' && (
+        <div className="animate-pop-in rounded-3xl bg-[#d7ffb8] p-4 text-center text-2xl font-extrabold text-[color:var(--color-duo-green-dark)]">
+          🎉 Betul! Pandai! 🌟
+        </div>
+      )}
+      {status === 'wrong' && (
+        <div className="animate-pop-in flex flex-col gap-3 rounded-3xl bg-[#ffe3e3] p-5">
+          <div className="text-center text-xl font-extrabold text-[color:var(--color-duo-red-dark)]">Tak apa, kita cuba lagi nanti! 💪</div>
+          <div className="flex items-center justify-center gap-2 rounded-2xl bg-white p-3">
+            <span className="text-2xl">💡</span>
+            <p className="text-lg font-semibold text-slate-700">{q.solution}</p>
+          </div>
+          <button
+            ref={continueRef}
+            onClick={() => {
+              playTap()
+              goNext()
+            }}
+            className="duo-btn duo-red py-4 text-xl"
+          >
+            Teruskan ➡️
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}

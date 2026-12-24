@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { getWritingUnit, pickWritingItems } from '../data/writing'
+import { getWritingUnit, maxTraceMistakes, pickWritingItems } from '../data/writing'
 import { playCorrect, playTap, playWrong, speak, stopSpeaking } from '../lib/audio'
 import { TraceBoard } from '../components/TraceBoard'
 import { SpeakerButton } from '../components/SpeakerButton'
 import { Confetti } from '../components/Confetti'
 import { ConfirmQuitDialog } from '../components/ConfirmQuitDialog'
 import { BackButton } from './ProfileScreen'
+import { fromWriting, type ReviewItem } from '../lib/review'
 
 const ITEM_COUNT = 6
 
@@ -21,10 +22,13 @@ type Status = 'tracing' | 'good' | 'retry'
 export function WritingQuizScreen({
   level,
   onFinish,
+  onWrong,
   onQuit,
 }: {
   level: number
   onFinish: (r: WritingResult) => void
+  /** Simpan soalan silap untuk Ulang Kaji. */
+  onWrong: (item: ReviewItem) => void
   onQuit: () => void
 }) {
   const unit = getWritingUnit(level)
@@ -76,7 +80,7 @@ export function WritingQuizScreen({
 
   function complete(mistakes: number) {
     stopSpeaking()
-    if (mistakes <= Math.max(2, item.glyph.strokes.length)) {
+    if (mistakes <= maxTraceMistakes(item.glyph)) {
       playCorrect()
       correct.current += 1
       setStatus('good')
@@ -84,6 +88,7 @@ export function WritingQuizScreen({
     } else {
       playWrong()
       setStatus('retry')
+      onWrong(fromWriting(item, level))
     }
   }
 

@@ -8,6 +8,7 @@ import { SpeakerButton } from '../components/SpeakerButton'
 import { Confetti } from '../components/Confetti'
 import { ConfirmQuitDialog } from '../components/ConfirmQuitDialog'
 import { BackButton } from './ProfileScreen'
+import { fromMath, type ReviewItem } from '../lib/review'
 import type { QuizMode } from './TopicScreen'
 
 const TOPIC_QUESTIONS = 8
@@ -31,7 +32,18 @@ function questionSignature(q: Question): string {
   return `${q.prompt}|${q.answer}`
 }
 
-export function QuizScreen({ mode, onFinish, onQuit }: { mode: QuizMode; onFinish: (r: QuizResult) => void; onQuit: () => void }) {
+export function QuizScreen({
+  mode,
+  onFinish,
+  onWrong,
+  onQuit,
+}: {
+  mode: QuizMode
+  onFinish: (r: QuizResult) => void
+  /** Simpan soalan silap untuk Ulang Kaji. */
+  onWrong: (item: ReviewItem) => void
+  onQuit: () => void
+}) {
   // Jejak soalan yang telah muncul supaya tidak berulang dalam satu sesi.
   const seenRef = useRef<Set<string>>(new Set())
   const nextUnique = useCallback((m: QuizMode): Question => {
@@ -145,6 +157,7 @@ export function QuizScreen({ mode, onFinish, onQuit }: { mode: QuizMode; onFinis
     } else {
       playWrong()
       setStatus('wrong')
+      onWrong(fromMath(question))
       setStreak(0)
     }
   }

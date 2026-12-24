@@ -1,3 +1,5 @@
+import type { ReviewItem } from './lib/review'
+
 export type TopicId =
   | 'nombor'
   | 'tambah-tolak'
@@ -95,4 +97,14 @@ export interface Profile {
   badges: string[]
   /** topicId -> jumlah jawapan betul sepanjang masa */
   progress: Record<string, number>
+  /** Ulang Kaji Harian — tiada dalam profil lama. */
+  review?: ReviewState
+}
+
+export interface ReviewState {
+  /** Soalan yang pernah silap, paling lama dahulu. `hits` = kali betul selepas itu. */
+  mistakes: { item: ReviewItem; hits: number; last: string }[]
+  /** Hari terakhir ulang kaji disiapkan (YYYY-MM-DD). */
+  lastDay: string | null
+  streak: number
 }

@@ -7,6 +7,7 @@ import { SpeakerButton } from '../components/SpeakerButton'
 import { Confetti } from '../components/Confetti'
 import { ConfirmQuitDialog } from '../components/ConfirmQuitDialog'
 import { BackButton } from './ProfileScreen'
+import { fromReading, type ReviewItem } from '../lib/review'
 
 const QUESTION_COUNT = 6
 
@@ -21,10 +22,13 @@ type Status = 'answering' | 'correct' | 'wrong'
 export function ReadingQuizScreen({
   level,
   onFinish,
+  onWrong,
   onQuit,
 }: {
   level: number
   onFinish: (r: ReadingResult) => void
+  /** Simpan soalan silap untuk Ulang Kaji. */
+  onWrong: (item: ReviewItem) => void
   onQuit: () => void
 }) {
   const data = getReadingLevel(level)
@@ -117,6 +121,7 @@ export function ReadingQuizScreen({
   function markWrong() {
     playWrong()
     setStatus('wrong')
+    onWrong(fromReading(q, level))
   }
 
   // ---- Aktiviti pilihan jawapan (pilih / hilang / dengar / kefahaman) ----

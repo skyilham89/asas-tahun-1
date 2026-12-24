@@ -6,6 +6,7 @@ import { SpeakerButton } from '../components/SpeakerButton'
 import { Confetti } from '../components/Confetti'
 import { ConfirmQuitDialog } from '../components/ConfirmQuitDialog'
 import { BackButton } from './ProfileScreen'
+import { fromSubject, type ReviewItem } from '../lib/review'
 
 const QUESTION_COUNT = 8
 
@@ -22,11 +23,14 @@ export function SubjectQuizScreen({
   mod,
   level,
   onFinish,
+  onWrong,
   onQuit,
 }: {
   mod: SubjectModule
   level: number
   onFinish: (r: SubjectResult) => void
+  /** Simpan soalan silap untuk Ulang Kaji. */
+  onWrong: (item: ReviewItem) => void
   onQuit: () => void
 }) {
   const unit = getSubjectUnit(mod, level)
@@ -114,6 +118,7 @@ export function SubjectQuizScreen({
     } else {
       playWrong()
       setStatus('wrong')
+      onWrong(fromSubject(mod, q, level))
     }
   }
 
