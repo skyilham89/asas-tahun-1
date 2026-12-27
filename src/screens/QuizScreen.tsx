@@ -10,9 +10,11 @@ import { QuestionVisualView } from '../components/Visuals'
 import { SpeakerButton } from '../components/SpeakerButton'
 import { Confetti } from '../components/Confetti'
 import { StarCounter } from '../components/StarCounter'
+import { HintPanel, PRAISE_SECOND_TRY, SolutionPanel, TRIED_CLS } from '../components/Feedback'
 import { ConfirmQuitDialog } from '../components/ConfirmQuitDialog'
 import { BackButton } from './ProfileScreen'
 import { useBackGuard } from '../lib/backGuard'
+import { canTryAgain, useSecondTry } from '../lib/coach'
 import { fromMath, type ReviewItem } from '../lib/review'
 import type { QuizMode } from './TopicScreen'
 
@@ -82,6 +84,8 @@ export function QuizScreen({
   // Cabaran Santai: soalan campuran yang sama, tanpa had masa.
   const isTimed = mode.kind === 'challenge' && !mode.relaxed
 
+  const { tried, hint, offer } = useSecondTry(question, status === 'answering')
+
   const finish = useCallback(() => {
     stopSpeaking()
     onFinish({ mode, total: answeredRef.current, correct: correctRef.current, correctByTopic: correctByTopic.current })
@@ -114,7 +118,7 @@ export function QuizScreen({
     continueRef.current?.focus({ preventScroll: true })
   }, [status])
 
-  useQuizA11y(question, status === 'correct' ? 'Betul! Syabas!' : status === 'wrong' ? `Belum tepat. Jawapan betul: ${question.answer}. ${question.solution}` : null)
+  useQuizA11y(question, status === 'correct' ? (hint ? PRAISE_SECOND_TRY : 'Betul! Syabas!') : status === 'wrong' ? `Belum tepat. Jawapan betul: ${question.answer}. ${question.solution}` : hint && `Hampir! ${hint.text}`)
   useBackGuard(requestQuit)
 
   function requestQuit() {
@@ -146,8 +150,19 @@ export function QuizScreen({
   function handleAnswer(choice: string) {
     if (status !== 'answering') return
     stopSpeaking()
-    setSelected(choice)
     const isRight = choice === question.answer
+    if (!isRight && !hint) {
+      const item = fromMath(question)
+      onWrong(item)
+      setStreak(0)
+      // Cabaran Masa terus ke jawapan supaya masa tidak habis pada satu soalan.
+      if (!isTimed && canTryAgain(item)) {
+        playWrong()
+        offer(item, choice)
+        return
+      }
+    }
+    setSelected(choice)
     answeredRef.current += 1
     const newAnswered = answeredRef.current
     setAnswered(newAnswered)
@@ -155,9 +170,12 @@ export function QuizScreen({
     if (isRight) {
       playCorrect()
       setStatus('correct')
-      correctRef.current += 1
-      setStreak((s) => s + 1)
-      correctByTopic.current[question.topicId] = (correctByTopic.current[question.topicId] ?? 0) + 1
+      // Bintang hanya untuk cubaan pertama, supaya markah kekal jujur.
+      if (!hint) {
+        correctRef.current += 1
+        setStreak((s) => s + 1)
+        correctByTopic.current[question.topicId] = (correctByTopic.current[question.topicId] ?? 0) + 1
+      }
       setShowConfetti(true)
       advanceTimer.current = setTimeout(() => {
         setShowConfetti(false)
@@ -166,8 +184,6 @@ export function QuizScreen({
     } else {
       playWrong()
       setStatus('wrong')
-      onWrong(fromMath(question))
-      setStreak(0)
     }
   }
 
@@ -238,7 +254,7 @@ export function QuizScreen({
               if (isAnswer) cls = `duo-btn duo-green ${status === 'correct' ? 'animate-correct' : ''}`
               else if (isPicked) cls = 'duo-btn duo-red animate-shake'
               else cls = 'rounded-2xl bg-slate-100 text-slate-500'
-            }
+            } else if (choice === tried) cls = TRIED_CLS
             return (
               <button
                 key={choice}
@@ -246,7 +262,7 @@ export function QuizScreen({
                   playTap()
                   handleAnswer(choice)
                 }}
-                disabled={status !== 'answering'}
+                disabled={status !== 'answering' || choice === tried}
                 className={`px-4 py-5 text-2xl font-extrabold sm:text-3xl ${cls}`}
               >
                 {choice}
@@ -259,31 +275,16 @@ export function QuizScreen({
       {/* Maklum balas */}
       {status === 'correct' && (
         <div className="quiz-praise animate-pop-in rounded-3xl bg-[#d7ffb8] p-4 text-center text-2xl font-extrabold text-[color:var(--color-duo-green-dark)]">
-          🎉 Betul! Syabas! 🌟
+          {hint ? `💪 ${PRAISE_SECOND_TRY}` : '🎉 Betul! Syabas!'} 🌟
         </div>
       )}
+      {status === 'answering' && hint && <HintPanel hint={hint} />}
       {status === 'wrong' && (
-        <div className="animate-pop-in flex flex-col gap-3 rounded-3xl bg-[#ffe3e3] p-5">
-          <div className="text-center text-xl font-extrabold text-[color:var(--color-duo-red-dark)]">Cuba lagi lain kali! 💪</div>
-          <div className="flex items-start gap-2 rounded-2xl bg-white p-3">
-            <span className="text-2xl">💡</span>
-            <p className="text-lg font-semibold text-slate-700">
-              Jawapan betul: <span className="font-extrabold text-[color:var(--color-duo-green-dark)]">{question.answer}</span>
-              <br />
-              {question.solution}
-            </p>
-          </div>
-          <button
-            ref={continueRef}
-            onClick={() => {
-              playTap()
-              goNext(answered)
-            }}
-            className="duo-btn duo-red py-4 text-xl"
-          >
-            Teruskan ➡️
-          </button>
-        </div>
+        <SolutionPanel item={fromMath(question)} buttonRef={continueRef} onContinue={() => goNext(answered)}>
+          Jawapan betul: <span className="font-extrabold text-[color:var(--color-duo-green-dark)]">{question.answer}</span>
+          <br />
+          {question.solution}
+        </SolutionPanel>
       )}
     </div>
   )

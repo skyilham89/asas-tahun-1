@@ -1,10 +1,12 @@
 import type { DuoColor, Profile } from '../types'
-import { playTap } from '../lib/audio'
+import { useState } from 'react'
+import { playTap, speakList, stopSpeaking } from '../lib/audio'
+import { MENU, sayTile } from '../lib/menuSpeech'
 import { BackButton } from './ProfileScreen'
 import { SoundButton } from '../components/SoundButton'
 import { SUBJECT_MODULES } from '../data/subjects'
 import { REVIEW_COUNT, reviewSummary } from '../lib/review'
-import { suggestActivity, type Activity } from '../lib/activity'
+import { activityStep, suggestActivity, type Activity } from '../lib/activity'
 
 export type Category = 'matematik' | 'membaca' | 'menulis' | 'sains' | 'jawi' | `subjek:${string}`
 
@@ -52,7 +54,11 @@ export function CategoryScreen({
 }) {
   const review = reviewSummary(profile)
   const { activity, info, isNew } = suggestActivity(profile)
-  const card = 'card' in activity ? (activity.card ?? 0) : 0
+
+  // "Dengar": sebut setiap jubin sambil menyerlahkannya. Susunan sama seperti di skrin.
+  const [reading, setReading] = useState<number | null>(null)
+  const spoken = [MENU.prompt, isNew ? MENU.start : MENU.resume, MENU.review, ...[...CORE, ...MORE].map((t) => sayTile(t.title))]
+  const lit = (i: number) => (reading === i ? 'tile-reading' : '')
 
   return (
     <div className="page flex min-h-full flex-col gap-5 bg-[color:var(--color-duo-snow)] p-5">
@@ -67,7 +73,15 @@ export function CategoryScreen({
         <div className="duo-chip shrink-0 text-lg text-[color:var(--color-duo-orange)]">⭐ {profile.stars}</div>
       </div>
 
-      <p className="-mt-2 text-lg font-bold leading-tight text-slate-600">Nak belajar apa hari ini?</p>
+      <div className="-my-2 flex items-center justify-between gap-3">
+        <p className="text-lg font-bold leading-tight text-slate-600">{MENU.prompt}</p>
+        <button
+          onClick={() => (reading === null ? speakList(spoken, setReading) : stopSpeaking())}
+          className="duo-btn duo-white shrink-0 px-4 py-2 text-base"
+        >
+          {reading === null ? '🔊 Dengar' : '⏹️ Henti'}
+        </button>
+      </div>
 
       <div className="menu-fit">
         <div className="grid grid-cols-6 gap-3 sm:gap-4">
@@ -76,16 +90,16 @@ export function CategoryScreen({
               playTap()
               onContinue(activity)
             }}
-            className={`duo-btn duo-btn-lg duo-${info.color} animate-pop-in col-span-6 !justify-start gap-4 p-5 text-left sm:col-span-4`}
+            className={`duo-btn duo-btn-lg duo-${info.color} animate-pop-in col-span-6 !justify-start gap-4 p-5 text-left sm:col-span-4 ${lit(1)}`}
           >
             <span aria-hidden className="text-6xl sm:text-7xl">
               {info.emoji}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-base font-bold">{isNew ? 'Mula di sini' : 'Sambung belajar'}</span>
+              <span className="block text-base font-bold">{isNew ? MENU.start : MENU.resume}</span>
               <span className="block text-2xl font-extrabold leading-tight sm:text-3xl">{info.title}</span>
               <span className="mt-1 block text-base font-bold leading-snug">
-                {info.subject} · {info.isQuiz ? 'Kuiz' : card > 0 ? `Kad ${card + 1}/${info.cards}` : 'Belajar'}
+                {info.subject} · {activityStep(activity, info)}
               </span>
             </span>
             <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white">
@@ -100,7 +114,7 @@ export function CategoryScreen({
               playTap()
               onReview()
             }}
-            className="duo-btn duo-btn-lg duo-yellow animate-pop-in col-span-6 !justify-start gap-3 px-5 py-3 text-left sm:col-span-2"
+            className={`duo-btn duo-btn-lg duo-yellow animate-pop-in col-span-6 !justify-start gap-3 px-5 py-3 text-left sm:col-span-2 ${lit(2)}`}
           >
             <span aria-hidden className="text-4xl">
               {review.doneToday ? '✅' : '🔁'}
@@ -122,14 +136,14 @@ export function CategoryScreen({
             )}
           </button>
 
-          {CORE.map((t) => (
+          {CORE.map((t, i) => (
             <button
               key={t.id}
               onClick={() => {
                 playTap()
                 onPick(t.id)
               }}
-              className={`duo-btn duo-btn-lg duo-${t.color} animate-pop-in col-span-3 flex-col gap-1 px-3 py-4 text-center`}
+              className={`duo-btn duo-btn-lg duo-${t.color} animate-pop-in col-span-3 flex-col gap-1 px-3 py-4 text-center ${lit(3 + i)}`}
             >
               <span aria-hidden className="text-5xl sm:text-6xl">
                 {t.emoji}
@@ -139,7 +153,7 @@ export function CategoryScreen({
             </button>
           ))}
 
-          {MORE.map((t) => (
+          {MORE.map((t, i) => (
             <button
               key={t.id}
               aria-label={t.title}
@@ -147,7 +161,7 @@ export function CategoryScreen({
                 playTap()
                 onPick(t.id)
               }}
-              className={`duo-btn duo-${t.color} animate-pop-in col-span-2 flex-col gap-1 px-1 py-3 text-center`}
+              className={`duo-btn duo-${t.color} animate-pop-in col-span-2 flex-col gap-1 px-1 py-3 text-center ${lit(3 + CORE.length + i)}`}
             >
               <span aria-hidden className={t.id === 'jawi' ? 'jawi text-3xl font-bold !leading-10' : 'text-4xl leading-10'}>
                 {t.emoji}

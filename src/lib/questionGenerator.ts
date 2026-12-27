@@ -178,7 +178,7 @@ function genWang(): Question {
     visual: { kind: 'money', coins },
     choices: shuffle([...set]).map(formatMoney),
     answer: formatMoney(total),
-    solution: `Campur semua: ${coins.map((c) => c.sen).join(' + ')} = ${total} sen = ${formatMoney(total)}.`,
+    solution: `Campur semua: ${coins.map((c) => c.sen).join(' + ')} = ${formatMoney(total)}.`,
   }
 }
 
@@ -220,7 +220,7 @@ function genMasa(): Question {
 // ---------------------------------------------------------------------------
 // Tajuk: Bentuk
 // ---------------------------------------------------------------------------
-const SHAPES_2D: { shape: ShapeKind; name: string }[] = [
+export const SHAPES_2D: { shape: ShapeKind; name: string }[] = [
   { shape: 'bulatan', name: 'Bulatan' },
   { shape: 'segi-tiga', name: 'Segi tiga' },
   { shape: 'segi-empat', name: 'Segi empat sama' },
@@ -230,7 +230,7 @@ const SHAPES_2D: { shape: ShapeKind; name: string }[] = [
   { shape: 'segi-enam', name: 'Segi enam' },
   { shape: 'bintang', name: 'Bintang' },
 ]
-const SHAPES_3D: { shape: ShapeKind; name: string }[] = [
+export const SHAPES_3D: { shape: ShapeKind; name: string }[] = [
   { shape: 'kubus', name: 'Kubus' },
   { shape: 'kuboid', name: 'Kuboid' },
   { shape: 'sfera', name: 'Sfera' },
@@ -346,6 +346,23 @@ function distinctValues(count: number, min: number, max: number): number[] {
   return [...set]
 }
 
+const pencilSolution = (answer: string, longest: boolean) =>
+  `Banding hujung pensel dari garis mula yang sama. Pensel ${answer} ${longest ? 'paling panjang' : 'paling pendek'}.`
+const glassSolution = (answer: string, most: boolean) =>
+  `Lihat paras air. Gelas ${answer} berisi air paling ${most ? 'banyak' : 'sedikit'}.`
+const weightSolution = (p: (typeof HEAVY_LIGHT)[number], heavier: boolean) =>
+  heavier
+    ? `${p.heavy} ${p.heavyName} lebih berat daripada ${p.light} ${p.lightName}.`
+    : `${p.light} ${p.lightName} lebih ringan daripada ${p.heavy} ${p.heavyName}.`
+
+/** Semua penjelasan Ukuran, untuk dirakam sebagai klip suara. */
+export function measureSolutions(): string[] {
+  return [true, false].flatMap((most) => [
+    ...['A', 'B', 'C'].flatMap((l) => [pencilSolution(l, most), glassSolution(l, most)]),
+    ...HEAVY_LIGHT.map((p) => weightSolution(p, most)),
+  ])
+}
+
 function genUkuran(): Question {
   const mode = pick(['panjang', 'berat', 'isipadu'] as const)
   const labels = ['A', 'B', 'C']
@@ -363,7 +380,7 @@ function genUkuran(): Question {
       visual: { kind: 'bars', variant: 'pencil', bars: labels.map((label, i) => ({ label, value: values[i] })) },
       choices: [...labels],
       answer,
-      solution: `Banding hujung pensel dari garis mula yang sama. Pensel ${answer} ${longest ? 'paling panjang' : 'paling pendek'}.`,
+      solution: pencilSolution(answer, longest),
     }
   }
 
@@ -379,7 +396,7 @@ function genUkuran(): Question {
       visual: { kind: 'bars', variant: 'glass', bars: labels.map((label, i) => ({ label, value: values[i] })) },
       choices: [...labels],
       answer,
-      solution: `Lihat paras air. Gelas ${answer} berisi air paling ${most ? 'banyak' : 'sedikit'}.`,
+      solution: glassSolution(answer, most),
     }
   }
 
@@ -392,9 +409,7 @@ function genUkuran(): Question {
     visual: { kind: 'none' },
     choices: shuffle([pair.heavy, pair.light]),
     answer: heavier ? pair.heavy : pair.light,
-    solution: heavier
-      ? `${pair.heavy} ${pair.heavyName} lebih berat daripada ${pair.light} ${pair.lightName}.`
-      : `${pair.light} ${pair.lightName} lebih ringan daripada ${pair.heavy} ${pair.heavyName}.`,
+    solution: weightSolution(pair, heavier),
   }
 }
 

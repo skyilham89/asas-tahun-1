@@ -1,6 +1,8 @@
 import type { Profile } from '../types'
 import { WRITING_BADGE, WRITING_UNITS } from '../data/writing'
 import { playTap } from '../lib/audio'
+import { SpeakerButton } from '../components/SpeakerButton'
+import { sayable } from '../lib/sayable'
 import { BackButton } from './ProfileScreen'
 
 export type WritingMode = 'latihan' | 'cabaran'
@@ -46,12 +48,13 @@ export function WritingUnitScreen({
           >
             <div className="flex flex-1 items-center gap-4">
               <span aria-hidden className="text-5xl sm:text-6xl">{unit.emoji}</span>
-              <div>
+              <div className="min-w-0 flex-1">
                 <h2 className="text-xl font-extrabold sm:text-2xl">{unit.subtitle}</h2>
                 <div className="font-bold text-white">
                   {unit.title} · {unit.items.length} latihan
                 </div>
               </div>
+              <SpeakerButton text={sayable(unit.subtitle)} label={`Dengar: ${unit.subtitle}`} />
             </div>
             <div className="flex gap-3">
               <button

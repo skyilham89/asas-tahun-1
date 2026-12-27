@@ -9,9 +9,11 @@ import { syllableColor } from '../components/SyllableWord'
 import { SpeakerButton } from '../components/SpeakerButton'
 import { Confetti } from '../components/Confetti'
 import { StarCounter } from '../components/StarCounter'
+import { HintPanel, PRAISE_SECOND_TRY, SolutionPanel, TRIED_CLS } from '../components/Feedback'
 import { ConfirmQuitDialog } from '../components/ConfirmQuitDialog'
 import { BackButton } from './ProfileScreen'
 import { useBackGuard } from '../lib/backGuard'
+import { canTryAgain, useSecondTry } from '../lib/coach'
 import { fromReading, type ReviewItem } from '../lib/review'
 
 const QUESTION_COUNT = 6
@@ -53,6 +55,7 @@ export function ReadingQuizScreen({
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const q = questions[qi]
+  const { tried, hint, offer } = useSecondTry(qi, status === 'answering')
 
   const finish = useCallback(() => {
     stopSpeaking()
@@ -93,7 +96,7 @@ export function ReadingQuizScreen({
     continueRef.current?.focus({ preventScroll: true })
   }, [status])
 
-  useQuizA11y(qi, status === 'correct' ? 'Betul! Pandai!' : status === 'wrong' ? `Belum tepat. ${solutionText(q)}` : null)
+  useQuizA11y(qi, status === 'correct' ? (hint ? PRAISE_SECOND_TRY : 'Betul! Pandai!') : status === 'wrong' ? `Belum tepat. ${solutionText(q)}` : hint && `Hampir! ${hint.text}`)
   useBackGuard(requestQuit)
 
   if (!q || !data) return null
@@ -121,24 +124,36 @@ export function ReadingQuizScreen({
   function markCorrect() {
     playCorrect()
     setStatus('correct')
-    correctRef.current += 1
+    // Bintang hanya untuk cubaan pertama, supaya markah kekal jujur.
+    if (!hint) correctRef.current += 1
     setShowConfetti(true)
     advanceTimer.current = setTimeout(goNext, 1300)
   }
 
-  function markWrong() {
+  function markWrong(choice?: string) {
     playWrong()
+    const item = fromReading(q, level)
+    if (!hint) {
+      onWrong(item)
+      if (canTryAgain(item)) {
+        offer(item, choice)
+        // Susun semula dari mula.
+        if (q.kind === 'susun') setSlots(Array(q.word.syllables.length).fill(null))
+        return
+      }
+    }
+    setSelected(choice ?? null)
     setStatus('wrong')
-    onWrong(fromReading(q, level))
   }
 
   // ---- Aktiviti pilihan jawapan (pilih / hilang / dengar / kefahaman) ----
   function answerChoice(choice: string, answer: string) {
     if (status !== 'answering') return
     stopSpeaking()
-    setSelected(choice)
-    if (choice === answer) markCorrect()
-    else markWrong()
+    if (choice === answer) {
+      setSelected(choice)
+      markCorrect()
+    } else markWrong(choice)
   }
 
   // ---- Aktiviti susun suku kata ----
@@ -164,6 +179,7 @@ export function ReadingQuizScreen({
 
   function checkSusun() {
     if (q.kind !== 'susun') return
+    stopSpeaking()
     const arranged = slots.map((ti) => (ti === null ? '' : q.shuffled[ti]))
     if (arranged.join('|') === q.word.syllables.join('|')) markCorrect()
     else markWrong()
@@ -198,11 +214,11 @@ export function ReadingQuizScreen({
       {/* Kad soalan */}
       <div key={qi} className="quiz-card duo-card animate-pop-in flex flex-1 flex-col items-center justify-center gap-5 p-6">
         {q.kind === 'susun' && <SusunCard q={q} slots={slots} onPlace={placeCard} onRemove={removeSlot} locked={status !== 'answering'} />}
-        {q.kind === 'pilih' && <PilihCard q={q} selected={selected} status={status} onPick={(c) => answerChoice(c, q.word.word)} />}
-        {q.kind === 'hilang' && <HilangCard q={q} selected={selected} status={status} onPick={(c) => answerChoice(c, q.word.syllables[q.missingIndex])} />}
-        {q.kind === 'dengar' && <DengarCard q={q} selected={selected} status={status} onPick={(c) => answerChoice(c, q.syllable)} />}
+        {q.kind === 'pilih' && <PilihCard q={q} selected={selected} tried={tried} status={status} onPick={(c) => answerChoice(c, q.word.word)} />}
+        {q.kind === 'hilang' && <HilangCard q={q} selected={selected} tried={tried} status={status} onPick={(c) => answerChoice(c, q.word.syllables[q.missingIndex])} />}
+        {q.kind === 'dengar' && <DengarCard q={q} selected={selected} tried={tried} status={status} onPick={(c) => answerChoice(c, q.syllable)} />}
         {q.kind === 'kefahaman' && (
-          <KefahamanCard q={q} selected={selected} status={status} onPick={(c) => answerChoice(c, q.passage.questions[q.qIndex].answer)} />
+          <KefahamanCard q={q} selected={selected} tried={tried} status={status} onPick={(c) => answerChoice(c, q.passage.questions[q.qIndex].answer)} />
         )}
       </div>
 
@@ -216,28 +232,11 @@ export function ReadingQuizScreen({
       {/* Maklum balas */}
       {status === 'correct' && (
         <div className="quiz-praise animate-pop-in rounded-3xl bg-[#d7ffb8] p-4 text-center text-2xl font-extrabold text-[color:var(--color-duo-green-dark)]">
-          🎉 Betul! Pandai! 🌟
+          {hint ? `💪 ${PRAISE_SECOND_TRY}` : '🎉 Betul! Pandai!'} 🌟
         </div>
       )}
-      {status === 'wrong' && (
-        <div className="animate-pop-in flex flex-col gap-3 rounded-3xl bg-[#ffe3e3] p-5">
-          <div className="text-center text-xl font-extrabold text-[color:var(--color-duo-red-dark)]">Cuba lagi lain kali! 💪</div>
-          <div className="flex items-center justify-center gap-2 rounded-2xl bg-white p-3">
-            <span className="text-2xl">💡</span>
-            <p className="text-lg font-semibold text-slate-700">{solutionText(q)}</p>
-          </div>
-          <button
-            ref={continueRef}
-            onClick={() => {
-              playTap()
-              goNext()
-            }}
-            className="duo-btn duo-red py-4 text-xl"
-          >
-            Teruskan ➡️
-          </button>
-        </div>
-      )}
+      {status === 'answering' && hint && <HintPanel hint={hint} />}
+      {status === 'wrong' && <SolutionPanel item={fromReading(q, level)} buttonRef={continueRef} onContinue={goNext} />}
     </div>
   )
 }
@@ -263,6 +262,7 @@ function ChoiceGrid({
   choices,
   answer,
   selected,
+  tried,
   status,
   onPick,
   big = false,
@@ -270,6 +270,8 @@ function ChoiceGrid({
   choices: string[]
   answer: string
   selected: string | null
+  /** Pilihan salah pada cubaan pertama. */
+  tried: string | null
   status: Status
   onPick: (c: string) => void
   big?: boolean
@@ -284,7 +286,7 @@ function ChoiceGrid({
           if (isAnswer) cls = `duo-btn duo-green ${status === 'correct' ? 'animate-correct' : ''}`
           else if (isPicked) cls = 'duo-btn duo-red animate-shake'
           else cls = 'rounded-2xl bg-slate-100 text-slate-500'
-        }
+        } else if (choice === tried) cls = TRIED_CLS
         return (
           <button
             key={choice}
@@ -292,7 +294,7 @@ function ChoiceGrid({
               playTap()
               onPick(choice)
             }}
-            disabled={status !== 'answering'}
+            disabled={status !== 'answering' || choice === tried}
             className={`px-4 py-5 font-extrabold ${big ? 'text-3xl sm:text-4xl' : 'text-xl sm:text-2xl'} ${cls}`}
           >
             {choice}
@@ -367,11 +369,14 @@ function SusunCard({
 function PilihCard({
   q,
   selected,
+  tried,
   status,
   onPick,
 }: {
   q: Extract<ReadingQuestion, { kind: 'pilih' }>
   selected: string | null
+  /** Pilihan salah pada cubaan pertama. */
+  tried: string | null
   status: Status
   onPick: (c: string) => void
 }) {
@@ -379,7 +384,7 @@ function PilihCard({
     <>
       <h2 data-question className="text-center text-xl font-extrabold text-slate-800">Pilih perkataan yang betul:</h2>
       <div className="text-8xl">{q.word.image}</div>
-      <ChoiceGrid choices={q.choices} answer={q.word.word} selected={selected} status={status} onPick={onPick} />
+      <ChoiceGrid choices={q.choices} answer={q.word.word} selected={selected} tried={tried} status={status} onPick={onPick} />
     </>
   )
 }
@@ -387,11 +392,14 @@ function PilihCard({
 function HilangCard({
   q,
   selected,
+  tried,
   status,
   onPick,
 }: {
   q: Extract<ReadingQuestion, { kind: 'hilang' }>
   selected: string | null
+  /** Pilihan salah pada cubaan pertama. */
+  tried: string | null
   status: Status
   onPick: (c: string) => void
 }) {
@@ -412,7 +420,7 @@ function HilangCard({
           ),
         )}
       </div>
-      <ChoiceGrid choices={q.choices} answer={q.word.syllables[q.missingIndex]} selected={selected} status={status} onPick={onPick} big />
+      <ChoiceGrid choices={q.choices} answer={q.word.syllables[q.missingIndex]} selected={selected} tried={tried} status={status} onPick={onPick} big />
     </>
   )
 }
@@ -420,11 +428,14 @@ function HilangCard({
 function DengarCard({
   q,
   selected,
+  tried,
   status,
   onPick,
 }: {
   q: Extract<ReadingQuestion, { kind: 'dengar' }>
   selected: string | null
+  /** Pilihan salah pada cubaan pertama. */
+  tried: string | null
   status: Status
   onPick: (c: string) => void
 }) {
@@ -438,7 +449,7 @@ function DengarCard({
       >
         🔊
       </button>
-      <ChoiceGrid choices={q.choices} answer={q.syllable} selected={selected} status={status} onPick={onPick} big />
+      <ChoiceGrid choices={q.choices} answer={q.syllable} selected={selected} tried={tried} status={status} onPick={onPick} big />
     </>
   )
 }
@@ -446,11 +457,14 @@ function DengarCard({
 function KefahamanCard({
   q,
   selected,
+  tried,
   status,
   onPick,
 }: {
   q: Extract<ReadingQuestion, { kind: 'kefahaman' }>
   selected: string | null
+  /** Pilihan salah pada cubaan pertama. */
+  tried: string | null
   status: Status
   onPick: (c: string) => void
 }) {
@@ -470,7 +484,7 @@ function KefahamanCard({
         ))}
       </div>
       <h2 data-question className="text-center text-xl font-extrabold text-slate-800">{question.q}</h2>
-      <ChoiceGrid choices={question.choices} answer={question.answer} selected={selected} status={status} onPick={onPick} />
+      <ChoiceGrid choices={question.choices} answer={question.answer} selected={selected} tried={tried} status={status} onPick={onPick} />
     </>
   )
 }

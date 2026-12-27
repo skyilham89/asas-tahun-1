@@ -13,10 +13,12 @@ import { TraceBoard } from '../components/TraceBoard'
 import { SpeakerButton } from '../components/SpeakerButton'
 import { Confetti } from '../components/Confetti'
 import { StarCounter } from '../components/StarCounter'
+import { HintPanel, PRAISE_SECOND_TRY, SolutionPanel, TRIED_CLS } from '../components/Feedback'
 import { ConfirmQuitDialog } from '../components/ConfirmQuitDialog'
 import { LabelCard } from './ScienceQuizScreen'
 import { BackButton } from './ProfileScreen'
 import { useBackGuard } from '../lib/backGuard'
+import { canTryAgain, useSecondTry } from '../lib/coach'
 
 export interface ReviewResult {
   total: number
@@ -47,6 +49,7 @@ export function ReviewQuizScreen({
   const continueRef = useRef<HTMLButtonElement>(null)
 
   const q = items[qi]
+  const { tried, hint, offer } = useSecondTry(qi, status === 'answering')
   const total = items.length
 
   const say = useCallback(() => {
@@ -84,7 +87,7 @@ export function ReviewQuizScreen({
     continueRef.current?.focus({ preventScroll: true })
   }, [status])
 
-  useQuizA11y(qi, status === 'correct' ? 'Betul! Pandai!' : status === 'wrong' ? `Belum tepat. ${q?.solution ?? ''}` : null, status === 'wrong' ? q?.lang : undefined)
+  useQuizA11y(qi, status === 'correct' ? (hint ? PRAISE_SECOND_TRY : 'Betul! Pandai!') : status === 'wrong' ? `Belum tepat. ${q?.solution ?? ''}` : hint && `Hampir! ${hint.text}`, status === 'wrong' ? q?.lang : undefined)
   useBackGuard(requestQuit)
 
   if (!q) return null
@@ -103,10 +106,11 @@ export function ReviewQuizScreen({
   function mark(right: boolean) {
     if (status !== 'answering') return
     stopSpeaking()
-    onAnswer(q, right)
+    // Hanya cubaan pertama dikira (bintang & senarai silap).
+    if (!hint) onAnswer(q, right)
     if (right) {
       playCorrect()
-      correct.current += 1
+      if (!hint) correct.current += 1
       setStatus('correct')
       timer.current = setTimeout(goNext, 1300)
     } else {
@@ -117,6 +121,13 @@ export function ReviewQuizScreen({
 
   function pick(choice: string) {
     if (status !== 'answering') return
+    if (choice !== q.answer && !hint && canTryAgain(q)) {
+      stopSpeaking()
+      playWrong()
+      onAnswer(q, false)
+      offer(q, choice)
+      return
+    }
     setSelected(choice)
     mark(choice === q.answer)
   }
@@ -235,7 +246,7 @@ export function ReviewQuizScreen({
           </>
         )}
         {body.kind === 'label' && (
-          <LabelCard q={body.q} letterOf={body.letterOf} choices={q.choices} answer={q.answer} selected={selected} status={status} onPick={pick} />
+          <LabelCard q={body.q} letterOf={body.letterOf} choices={q.choices} answer={q.answer} selected={selected} tried={tried} status={status} onPick={pick} />
         )}
         {trace && (
           <>
@@ -271,7 +282,7 @@ export function ReviewQuizScreen({
                 if (choice === q.answer) cls = `duo-btn duo-green ${status === 'correct' ? 'animate-correct' : ''}`
                 else if (choice === selected) cls = 'duo-btn duo-red animate-shake'
                 else cls = 'rounded-2xl bg-slate-100 text-slate-500'
-              }
+              } else if (choice === tried) cls = TRIED_CLS
               return (
                 <button
                   key={choice}
@@ -280,7 +291,7 @@ export function ReviewQuizScreen({
                     playTap()
                     pick(choice)
                   }}
-                  disabled={status !== 'answering'}
+                  disabled={status !== 'answering' || choice === tried}
                   className={`px-3 py-5 font-extrabold ${textSize} ${cls}`}
                 >
                   {choice}
@@ -293,28 +304,11 @@ export function ReviewQuizScreen({
 
       {status === 'correct' && (
         <div className="quiz-praise animate-pop-in rounded-3xl bg-[#d7ffb8] p-4 text-center text-2xl font-extrabold text-[color:var(--color-duo-green-dark)]">
-          🎉 Betul! Pandai! 🌟
+          {hint ? `💪 ${PRAISE_SECOND_TRY}` : '🎉 Betul! Pandai!'} 🌟
         </div>
       )}
-      {status === 'wrong' && (
-        <div className="animate-pop-in flex flex-col gap-3 rounded-3xl bg-[#ffe3e3] p-5">
-          <div className="text-center text-xl font-extrabold text-[color:var(--color-duo-red-dark)]">Tak apa, kita cuba lagi nanti! 💪</div>
-          <div className="flex items-center justify-center gap-2 rounded-2xl bg-white p-3">
-            <span className="text-2xl">💡</span>
-            <p lang={q.lang} className="text-lg font-semibold text-slate-700">{q.solution}</p>
-          </div>
-          <button
-            ref={continueRef}
-            onClick={() => {
-              playTap()
-              goNext()
-            }}
-            className="duo-btn duo-red py-4 text-xl"
-          >
-            Teruskan ➡️
-          </button>
-        </div>
-      )}
+      {status === 'answering' && hint && <HintPanel hint={hint} />}
+      {status === 'wrong' && <SolutionPanel item={q} buttonRef={continueRef} onContinue={goNext} />}
     </div>
   )
 }

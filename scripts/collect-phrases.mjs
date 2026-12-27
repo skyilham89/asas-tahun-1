@@ -20,6 +20,8 @@ await build({
   bundle: true,
   format: 'esm',
   platform: 'node',
+  // Modul app yang diimport merujuk alamat asas Vite; tidak digunakan di sini.
+  define: { 'import.meta.env.BASE_URL': '"/"' },
   outfile: tmp,
   logLevel: 'warning',
 })

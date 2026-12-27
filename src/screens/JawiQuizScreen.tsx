@@ -7,9 +7,11 @@ import { scrollBehavior } from '../lib/motion'
 import { SpeakerButton } from '../components/SpeakerButton'
 import { Confetti } from '../components/Confetti'
 import { StarCounter } from '../components/StarCounter'
+import { HintPanel, PRAISE_SECOND_TRY, SolutionPanel, TRIED_CLS } from '../components/Feedback'
 import { ConfirmQuitDialog } from '../components/ConfirmQuitDialog'
 import { BackButton } from './ProfileScreen'
 import { useBackGuard } from '../lib/backGuard'
+import { canTryAgain, useSecondTry } from '../lib/coach'
 import { fromJawi, type ReviewItem } from '../lib/review'
 
 const QUESTION_COUNT = 8
@@ -47,6 +49,7 @@ export function JawiQuizScreen({
 
   const total = Math.min(QUESTION_COUNT, questions.length)
   const q = questions[qi]
+  const { tried, hint, offer } = useSecondTry(qi, status === 'answering')
 
   const finish = useCallback(() => {
     stopSpeaking()
@@ -78,7 +81,7 @@ export function JawiQuizScreen({
     continueRef.current?.focus({ preventScroll: true })
   }, [status])
 
-  useQuizA11y(qi, status === 'correct' ? 'Betul! Pandai!' : status === 'wrong' ? `Belum tepat. ${q?.solution ?? ''}` : null)
+  useQuizA11y(qi, status === 'correct' ? (hint ? PRAISE_SECOND_TRY : 'Betul! Pandai!') : status === 'wrong' ? `Belum tepat. ${q?.solution ?? ''}` : hint && `Hampir! ${hint.text}`)
   useBackGuard(requestQuit)
 
   if (!q || !unit) return null
@@ -106,23 +109,33 @@ export function JawiQuizScreen({
   function markCorrect() {
     playCorrect()
     setStatus('correct')
-    correctRef.current += 1
+    // Bintang hanya untuk cubaan pertama, supaya markah kekal jujur.
+    if (!hint) correctRef.current += 1
     setShowConfetti(true)
     advanceTimer.current = setTimeout(goNext, 1300)
   }
 
-  function markWrong() {
+  function markWrong(choice?: string) {
     playWrong()
+    const item = fromJawi(q, level)
+    if (!hint) {
+      onWrong(item)
+      if (canTryAgain(item)) {
+        offer(item, choice)
+        return
+      }
+    }
+    setSelected(choice ?? null)
     setStatus('wrong')
-    onWrong(fromJawi(q, level))
   }
 
   function answerChoice(choice: string, answer: string) {
     if (status !== 'answering') return
     stopSpeaking()
-    setSelected(choice)
-    if (choice === answer) markCorrect()
-    else markWrong()
+    if (choice === answer) {
+      setSelected(choice)
+      markCorrect()
+    } else markWrong(choice)
   }
 
   const progressPct = ((qi + (status !== 'answering' ? 1 : 0)) / total) * 100
@@ -161,7 +174,7 @@ export function JawiQuizScreen({
             <div className="flex h-24 w-24 items-center justify-center rounded-3xl bg-[color:var(--color-duo-snow)] text-6xl font-extrabold text-slate-700">
               {q.rumi}
             </div>
-            <JawiChoiceGrid choices={q.choices} answer={q.answer} selected={selected} status={status} onPick={(c) => answerChoice(c, q.answer)} />
+            <JawiChoiceGrid choices={q.choices} answer={q.answer} selected={selected} tried={tried} status={status} onPick={(c) => answerChoice(c, q.answer)} />
           </>
         )}
 
@@ -171,14 +184,14 @@ export function JawiQuizScreen({
               👂
             </button>
             <p className="text-base font-bold text-slate-600">Ketik 👂 untuk dengar semula</p>
-            <JawiChoiceGrid choices={q.choices} answer={q.answer} selected={selected} status={status} onPick={(c) => answerChoice(c, q.answer)} />
+            <JawiChoiceGrid choices={q.choices} answer={q.answer} selected={selected} tried={tried} status={status} onPick={(c) => answerChoice(c, q.answer)} />
           </>
         )}
 
         {q.kind === 'pilih' && (
           <>
             <div className="text-8xl">{q.image}</div>
-            <JawiChoiceGrid choices={q.choices} answer={q.answer} selected={selected} status={status} onPick={(c) => answerChoice(c, q.answer)} />
+            <JawiChoiceGrid choices={q.choices} answer={q.answer} selected={selected} tried={tried} status={status} onPick={(c) => answerChoice(c, q.answer)} />
           </>
         )}
 
@@ -187,35 +200,18 @@ export function JawiQuizScreen({
         )}
 
         {q.kind === 'sambung' && (
-          <SambungCard key={qi} q={q} status={status} onCorrect={markCorrect} onWrong={markWrong} />
+          <SambungCard key={`${qi}-${hint ? 2 : 1}`} q={q} status={status} onCorrect={markCorrect} onWrong={() => markWrong()} />
         )}
       </div>
 
       {/* Maklum balas */}
       {status === 'correct' && (
         <div className="quiz-praise animate-pop-in rounded-3xl bg-[#d7ffb8] p-4 text-center text-2xl font-extrabold text-[color:var(--color-duo-green-dark)]">
-          🎉 Betul! Pandai! 🌟
+          {hint ? `💪 ${PRAISE_SECOND_TRY}` : '🎉 Betul! Pandai!'} 🌟
         </div>
       )}
-      {status === 'wrong' && (
-        <div className="animate-pop-in flex flex-col gap-3 rounded-3xl bg-[#ffe3e3] p-5">
-          <div className="text-center text-xl font-extrabold text-[color:var(--color-duo-red-dark)]">Cuba lagi lain kali! 💪</div>
-          <div className="flex items-center justify-center gap-2 rounded-2xl bg-white p-3">
-            <span className="text-2xl">💡</span>
-            <p className="text-lg font-semibold text-slate-700">{q.solution}</p>
-          </div>
-          <button
-            ref={continueRef}
-            onClick={() => {
-              playTap()
-              goNext()
-            }}
-            className="duo-btn duo-red py-4 text-xl"
-          >
-            Teruskan ➡️
-          </button>
-        </div>
-      )}
+      {status === 'answering' && hint && <HintPanel hint={hint} />}
+      {status === 'wrong' && <SolutionPanel item={fromJawi(q, level)} buttonRef={continueRef} onContinue={goNext} />}
     </div>
   )
 }
@@ -227,12 +223,15 @@ function JawiChoiceGrid({
   choices,
   answer,
   selected,
+  tried,
   status,
   onPick,
 }: {
   choices: string[]
   answer: string
   selected: string | null
+  /** Pilihan salah pada cubaan pertama. */
+  tried: string | null
   status: Status
   onPick: (c: string) => void
 }) {
@@ -246,7 +245,7 @@ function JawiChoiceGrid({
           if (isAnswer) cls = `duo-btn duo-green ${status === 'correct' ? 'animate-correct' : ''}`
           else if (isPicked) cls = 'duo-btn duo-red animate-shake'
           else cls = 'rounded-2xl bg-slate-100 text-slate-500'
-        }
+        } else if (choice === tried) cls = TRIED_CLS
         return (
           <button
             key={choice}
@@ -254,7 +253,7 @@ function JawiChoiceGrid({
               playTap()
               onPick(choice)
             }}
-            disabled={status !== 'answering'}
+            disabled={status !== 'answering' || choice === tried}
             lang="ms-Arab"
             className={`jawi px-4 py-5 text-5xl font-bold sm:text-6xl ${cls}`}
           >

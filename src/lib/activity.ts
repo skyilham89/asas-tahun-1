@@ -8,6 +8,7 @@ import { getJawiUnit } from '../data/jawi'
 import { getWritingUnit } from '../data/writing'
 import { getSubject, getSubjectUnit } from '../data/subjects'
 import { getTopic, TOPICS } from '../data/topics'
+import { CHART_ROWS, lessonSets, setAt } from './lessonSets'
 
 export type Activity = Extract<Screen, { name: `${string}-learn` | `${string}-quiz` | 'quiz' }>
 
@@ -23,8 +24,17 @@ export interface ActivityInfo {
   title: string
   color: DuoColor
   isQuiz: boolean
-  /** Bilangan kad pelajaran (0 = tiada kad, cth carta suku kata). */
+  /** Bilangan kad pelajaran (baris bagi carta suku kata; 0 = kuiz sahaja). */
   cards: number
+}
+
+/** Kedudukan ringkas untuk jubin "Sambung belajar". */
+export function activityStep(a: Activity, info: ActivityInfo): string {
+  if (info.isQuiz) return 'Kuiz'
+  const card = 'card' in a ? (a.card ?? 0) : 0
+  const sets = lessonSets(info.cards, a.name === 'reading-learn' && getReadingLevel(a.level)?.syllableChart ? CHART_ROWS : undefined)
+  if (sets.length > 1) return `Set ${setAt(sets, card) + 1}/${sets.length}`
+  return card > 0 ? `Kad ${card + 1}/${info.cards}` : 'Belajar'
 }
 
 /** Maklumat paparan; null jika unit itu sudah tiada (cth data daripada versi lama). */
@@ -43,7 +53,7 @@ export function describeActivity(a: Activity): ActivityInfo | null {
     case 'reading-quiz': {
       const u = getReadingLevel(a.level)
       return u
-        ? { emoji: u.emoji, subject: 'Membaca', title: u.subtitle, color: u.color, isQuiz, cards: u.syllableChart ? 0 : (u.passages ?? u.words).length }
+        ? { emoji: u.emoji, subject: 'Membaca', title: u.subtitle, color: u.color, isQuiz, cards: (u.syllableChart ?? u.passages ?? u.words).length }
         : null
     }
     case 'science-learn':

@@ -1,6 +1,8 @@
 import type { Profile } from '../types'
 import type { SubjectModule } from '../data/subjects/types'
-import { playTap } from '../lib/audio'
+import { playTap, speakEnglish } from '../lib/audio'
+import { SpeakerButton } from '../components/SpeakerButton'
+import { sayable } from '../lib/sayable'
 import { BackButton } from './ProfileScreen'
 
 export type SubjectMode = 'belajar' | 'kuiz'
@@ -48,12 +50,13 @@ export function SubjectUnitScreen({
           >
             <div className="flex flex-1 items-center gap-4">
               <span aria-hidden className="text-5xl sm:text-6xl">{unit.emoji}</span>
-              <div>
+              <div className="min-w-0 flex-1">
                 <h2 lang={mod.lang} className="text-xl font-extrabold sm:text-2xl">{unit.subtitle}</h2>
                 <div className="font-bold text-white">
                   {unit.title} · {unit.learn.length} kad · {unit.questions.length} soalan
                 </div>
               </div>
+              <SpeakerButton text={sayable(unit.subtitle, mod.lang)} label={`Dengar: ${unit.subtitle}`} onSpeak={mod.lang === 'en' ? speakEnglish : undefined} />
             </div>
             <div className="flex gap-3">
               <button

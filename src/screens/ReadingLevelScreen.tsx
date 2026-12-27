@@ -1,6 +1,8 @@
 import type { Profile } from '../types'
 import { READING_BADGE, READING_LEVELS } from '../data/reading'
 import { playTap } from '../lib/audio'
+import { SpeakerButton } from '../components/SpeakerButton'
+import { sayable } from '../lib/sayable'
 import { BackButton } from './ProfileScreen'
 
 export type ReadingMode = 'belajar' | 'kuiz'
@@ -44,10 +46,11 @@ export function ReadingLevelScreen({
           >
             <div className="flex flex-1 items-center gap-4">
               <span aria-hidden className="text-5xl sm:text-6xl">{lvl.emoji}</span>
-              <div>
-                <h2 className="text-xl font-extrabold sm:text-2xl">{lvl.title}</h2>
-                <div className="font-bold text-white">{lvl.subtitle}</div>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-xl font-extrabold sm:text-2xl">{lvl.subtitle}</h2>
+                <div className="font-bold text-white">{lvl.title}</div>
               </div>
+              <SpeakerButton text={sayable(lvl.subtitle)} label={`Dengar: ${lvl.subtitle}`} />
             </div>
             <div className="flex gap-3">
               <button

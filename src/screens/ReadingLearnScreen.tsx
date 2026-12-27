@@ -1,22 +1,23 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { getReadingLevel } from '../data/reading'
-import { speak, playTap, stopSpeaking } from '../lib/audio'
+import { speak, stopSpeaking } from '../lib/audio'
 import { useCardAnnouncement } from '../lib/a11y'
 import { SoundButton } from '../components/SoundButton'
 import { SyllableWord } from '../components/SyllableWord'
+import { LessonDone, LessonNav, SetPicker } from '../components/Lesson'
+import { CHART_ROWS, useLesson } from '../lib/lessonSets'
 import { BackButton } from './ProfileScreen'
 
-export function ReadingLearnScreen({ level, card = 0, onCard, onBack }: { level: number; card?: number; onCard: (card: number) => void; onBack: () => void }) {
+export function ReadingLearnScreen({ level, card = 0, onCard, onQuiz, onBack }: { level: number; card?: number; onCard: (card: number) => void; onQuiz: () => void; onBack: () => void }) {
   const data = getReadingLevel(level)
-  const [index, setIndex] = useState(card)
-
-  // Ingat kad semasa untuk "Sambung belajar".
-  useEffect(() => onCard(index), [index])
+  const total = data ? (data.syllableChart ?? data.passages ?? data.words).length : 1
+  const lesson = useLesson(total, card, onCard, data?.syllableChart && CHART_ROWS)
+  const { index } = lesson
 
   // Hentikan bacaan kad lama apabila bertukar kad atau keluar.
   useEffect(() => stopSpeaking, [index])
 
-  useCardAnnouncement(index, data?.passages ? data.passages[index % data.passages.length].sentences.join(' ') : (data?.words[index % data.words.length]?.word ?? ''))
+  useCardAnnouncement(index, data?.syllableChart ? `Set ${lesson.setNo + 1}` : data?.passages ? data.passages[index % data.passages.length].sentences.join(' ') : (data?.words[index % data.words.length]?.word ?? ''))
 
   if (!data) return null
 
@@ -31,14 +32,25 @@ export function ReadingLearnScreen({ level, card = 0, onCard, onBack }: { level:
     </div>
   )
 
+  if (lesson.done) {
+    return (
+      <div className="page page-learn flex min-h-full flex-col gap-5 bg-[color:var(--color-duo-snow)] p-6">
+        {header}
+        <SetPicker lesson={lesson} />
+        <LessonDone lesson={lesson} onQuiz={onQuiz} />
+      </div>
+    )
+  }
+
   // --- Peringkat 1: carta suku kata ---
   if (data.syllableChart) {
     return (
       <div className="page page-learn flex min-h-full flex-col gap-5 bg-[color:var(--color-duo-snow)] p-6">
         {header}
+        <SetPicker lesson={lesson} />
         <p className="text-center text-lg font-bold text-slate-600">Ketik mana-mana petak untuk dengar bunyinya 👂</p>
         <div className="flex flex-col items-center gap-2">
-          {data.syllableChart.map((row, r) => (
+          {data.syllableChart.slice(lesson.set.start, lesson.set.end).map((row, r) => (
             <div key={r} className="flex gap-2">
               {row.map((syl) => (
                 <button
@@ -52,6 +64,9 @@ export function ReadingLearnScreen({ level, card = 0, onCard, onBack }: { level:
             </div>
           ))}
         </div>
+        <div className="mt-auto">
+          <LessonNav lesson={lesson} wholeSet />
+        </div>
       </div>
     )
   }
@@ -63,6 +78,7 @@ export function ReadingLearnScreen({ level, card = 0, onCard, onBack }: { level:
     return (
       <div className="page page-learn flex min-h-full flex-col gap-5 bg-[color:var(--color-duo-snow)] p-6">
         {header}
+        <SetPicker lesson={lesson} />
         <div className="learn-card duo-card flex flex-1 flex-col items-center justify-center gap-5 p-6">
           <div className="text-7xl">{passage.image}</div>
           <div className="space-y-2 text-center">
@@ -76,12 +92,7 @@ export function ReadingLearnScreen({ level, card = 0, onCard, onBack }: { level:
             🔊 Dengar
           </button>
         </div>
-        <Nav
-          index={index}
-          total={data.passages.length}
-          onPrev={() => setIndex((i) => Math.max(0, i - 1))}
-          onNext={() => setIndex((i) => Math.min(data.passages!.length - 1, i + 1))}
-        />
+        <LessonNav lesson={lesson} />
       </div>
     )
   }
@@ -91,6 +102,7 @@ export function ReadingLearnScreen({ level, card = 0, onCard, onBack }: { level:
   return (
     <div className="page page-learn flex min-h-full flex-col gap-5 bg-[color:var(--color-duo-snow)] p-6">
       {header}
+      <SetPicker lesson={lesson} />
       <div className="learn-card duo-card flex flex-1 flex-col items-center justify-center gap-6 p-6">
         <div className="text-8xl">{word.image}</div>
         <SyllableWord syllables={word.syllables} className="gap-1 text-5xl sm:text-6xl" />
@@ -99,42 +111,7 @@ export function ReadingLearnScreen({ level, card = 0, onCard, onBack }: { level:
           🔊 Baca "{word.word}"
         </button>
       </div>
-      <Nav
-        index={index}
-        total={data.words.length}
-        onPrev={() => setIndex((i) => Math.max(0, i - 1))}
-        onNext={() => setIndex((i) => Math.min(data.words.length - 1, i + 1))}
-      />
-    </div>
-  )
-}
-
-function Nav({ index, total, onPrev, onNext }: { index: number; total: number; onPrev: () => void; onNext: () => void }) {
-  return (
-    <div className="flex items-center justify-between gap-4">
-      <button
-        onClick={() => {
-          playTap()
-          onPrev()
-        }}
-        disabled={index === 0}
-        className="duo-btn duo-white whitespace-nowrap px-4 py-3 text-base sm:px-6 sm:text-lg"
-      >
-        ⬅️ Sebelum
-      </button>
-      <span className="font-extrabold text-slate-600">
-        {index + 1} / {total}
-      </span>
-      <button
-        onClick={() => {
-          playTap()
-          onNext()
-        }}
-        disabled={index >= total - 1}
-        className="duo-btn duo-white whitespace-nowrap px-4 py-3 text-base sm:px-6 sm:text-lg"
-      >
-        Seterusnya ➡️
-      </button>
+      <LessonNav lesson={lesson} />
     </div>
   )
 }

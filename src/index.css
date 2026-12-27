@@ -409,6 +409,15 @@ button {
   }
 }
 
+/* Jubin menu yang sedang dibaca kuat. */
+.tile-reading {
+  outline: 5px solid var(--color-duo-yellow);
+  outline-offset: 3px;
+}
+.duo-yellow.tile-reading {
+  outline-color: var(--color-duo-blue);
+}
+
 /* Telefon dipegang melintang: rapatkan ruang supaya semuanya muat. */
 @media (max-height: 480px) and (orientation: landscape) {
   .page-quiz,
@@ -418,6 +427,17 @@ button {
   }
   .page-learn {
     --_max: 60rem;
+  }
+  .lesson-sets {
+    display: none;
+  }
+  .lesson-done {
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+  }
+  .lesson-done > .text-8xl {
+    font-size: 3rem;
+    line-height: 1;
   }
   .quiz-card,
   .learn-card,

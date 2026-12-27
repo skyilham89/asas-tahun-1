@@ -416,7 +416,7 @@ export default function App() {
       )
 
     case 'reading-learn':
-      return <ReadingLearnScreen level={screen.level} card={screen.card} onCard={rememberCard} onBack={() => setScreen({ name: 'reading-levels' })} />
+      return <ReadingLearnScreen level={screen.level} card={screen.card} onCard={rememberCard} onQuiz={() => setScreen({ name: 'reading-quiz', level: screen.level })} onBack={() => setScreen({ name: 'reading-levels' })} />
 
     case 'reading-quiz':
       return (
@@ -459,7 +459,7 @@ export default function App() {
       )
 
     case 'science-learn':
-      return <ScienceLearnScreen level={screen.level} card={screen.card} onCard={rememberCard} onBack={() => setScreen({ name: 'science-units' })} />
+      return <ScienceLearnScreen level={screen.level} card={screen.card} onCard={rememberCard} onQuiz={() => setScreen({ name: 'science-quiz', level: screen.level })} onBack={() => setScreen({ name: 'science-units' })} />
 
     case 'science-quiz':
       return (
@@ -502,7 +502,7 @@ export default function App() {
       )
 
     case 'jawi-learn':
-      return <JawiLearnScreen level={screen.level} card={screen.card} onCard={rememberCard} onBack={() => setScreen({ name: 'jawi-units' })} />
+      return <JawiLearnScreen level={screen.level} card={screen.card} onCard={rememberCard} onQuiz={() => setScreen({ name: 'jawi-quiz', level: screen.level })} onBack={() => setScreen({ name: 'jawi-units' })} />
 
     case 'jawi-quiz':
       return (
@@ -545,7 +545,7 @@ export default function App() {
       )
 
     case 'writing-learn':
-      return <WritingLearnScreen level={screen.level} card={screen.card} onCard={rememberCard} onBack={() => setScreen({ name: 'writing-units' })} />
+      return <WritingLearnScreen level={screen.level} card={screen.card} onCard={rememberCard} onQuiz={() => setScreen({ name: 'writing-quiz', level: screen.level })} onBack={() => setScreen({ name: 'writing-units' })} />
 
     case 'writing-quiz':
       return (
@@ -603,6 +603,7 @@ export default function App() {
           level={screen.level}
           card={screen.card}
           onCard={rememberCard}
+          onQuiz={() => setScreen({ name: 'subject-quiz', moduleId: mod.id, level: screen.level })}
           onBack={() => setScreen({ name: 'subject-units', moduleId: mod.id })}
         />
       )

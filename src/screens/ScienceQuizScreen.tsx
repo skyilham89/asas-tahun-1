@@ -7,9 +7,11 @@ import { scrollBehavior } from '../lib/motion'
 import { SpeakerButton } from '../components/SpeakerButton'
 import { Confetti } from '../components/Confetti'
 import { StarCounter } from '../components/StarCounter'
+import { HintPanel, PRAISE_SECOND_TRY, SolutionPanel, TRIED_CLS } from '../components/Feedback'
 import { ConfirmQuitDialog } from '../components/ConfirmQuitDialog'
 import { BackButton } from './ProfileScreen'
 import { useBackGuard } from '../lib/backGuard'
+import { canTryAgain, useSecondTry } from '../lib/coach'
 import { fromScience, type ReviewItem } from '../lib/review'
 
 const QUESTION_COUNT = 8
@@ -47,6 +49,7 @@ export function ScienceQuizScreen({
 
   const total = Math.min(QUESTION_COUNT, questions.length)
   const q = questions[qi]
+  const { tried, hint, offer } = useSecondTry(qi, status === 'answering')
 
   const finish = useCallback(() => {
     stopSpeaking()
@@ -97,7 +100,7 @@ export function ScienceQuizScreen({
     return { letterOf, choices, answerLetter: letterOf[q.targetIndex] }
   }, [qi, q])
 
-  useQuizA11y(qi, status === 'correct' ? 'Betul! Pandai!' : status === 'wrong' ? `Belum tepat. ${q?.solution ?? ''}` : null)
+  useQuizA11y(qi, status === 'correct' ? (hint ? PRAISE_SECOND_TRY : 'Betul! Pandai!') : status === 'wrong' ? `Belum tepat. ${q?.solution ?? ''}` : hint && `Hampir! ${hint.text}`)
   useBackGuard(requestQuit)
 
   if (!q || !unit) return null
@@ -125,23 +128,33 @@ export function ScienceQuizScreen({
   function markCorrect() {
     playCorrect()
     setStatus('correct')
-    correctRef.current += 1
+    // Bintang hanya untuk cubaan pertama, supaya markah kekal jujur.
+    if (!hint) correctRef.current += 1
     setShowConfetti(true)
     advanceTimer.current = setTimeout(goNext, 1300)
   }
 
-  function markWrong() {
+  function markWrong(choice?: string) {
     playWrong()
+    const item = fromScience(q, level)
+    if (!hint) {
+      onWrong(item)
+      if (canTryAgain(item)) {
+        offer(item, choice)
+        return
+      }
+    }
+    setSelected(choice ?? null)
     setStatus('wrong')
-    onWrong(fromScience(q, level))
   }
 
   function answerChoice(choice: string, answer: string) {
     if (status !== 'answering') return
     stopSpeaking()
-    setSelected(choice)
-    if (choice === answer) markCorrect()
-    else markWrong()
+    if (choice === answer) {
+      setSelected(choice)
+      markCorrect()
+    } else markWrong(choice)
   }
 
   const progressPct = ((qi + (status !== 'answering' ? 1 : 0)) / total) * 100
@@ -184,6 +197,7 @@ export function ScienceQuizScreen({
             choices={labelData.choices}
             answer={answer}
             selected={selected}
+            tried={tried}
             status={status}
             onPick={(c) => answerChoice(c, answer)}
           />
@@ -195,7 +209,7 @@ export function ScienceQuizScreen({
           <>
             {/* Sembunyikan gambar atas jika ia salah satu pilihan (elak bocor jawapan). */}
             {!q.choices.includes(q.image) && <div className="text-8xl">{q.image}</div>}
-            <ChoiceGrid choices={q.choices} answer={answer} selected={selected} status={status} onPick={(c) => answerChoice(c, answer)} />
+            <ChoiceGrid choices={q.choices} answer={answer} selected={selected} tried={tried} status={status} onPick={(c) => answerChoice(c, answer)} />
           </>
         )}
       </div>
@@ -203,28 +217,11 @@ export function ScienceQuizScreen({
       {/* Maklum balas */}
       {status === 'correct' && (
         <div className="quiz-praise animate-pop-in rounded-3xl bg-[#d7ffb8] p-4 text-center text-2xl font-extrabold text-[color:var(--color-duo-green-dark)]">
-          🎉 Betul! Pandai! 🌟
+          {hint ? `💪 ${PRAISE_SECOND_TRY}` : '🎉 Betul! Pandai!'} 🌟
         </div>
       )}
-      {status === 'wrong' && (
-        <div className="animate-pop-in flex flex-col gap-3 rounded-3xl bg-[#ffe3e3] p-5">
-          <div className="text-center text-xl font-extrabold text-[color:var(--color-duo-red-dark)]">Cuba lagi lain kali! 💪</div>
-          <div className="flex items-center justify-center gap-2 rounded-2xl bg-white p-3">
-            <span className="text-2xl">💡</span>
-            <p className="text-lg font-semibold text-slate-700">{q.solution}</p>
-          </div>
-          <button
-            ref={continueRef}
-            onClick={() => {
-              playTap()
-              goNext()
-            }}
-            className="duo-btn duo-red py-4 text-xl"
-          >
-            Teruskan ➡️
-          </button>
-        </div>
-      )}
+      {status === 'answering' && hint && <HintPanel hint={hint} />}
+      {status === 'wrong' && <SolutionPanel item={fromScience(q, level)} buttonRef={continueRef} onContinue={goNext} />}
     </div>
   )
 }
@@ -236,12 +233,15 @@ function ChoiceGrid({
   choices,
   answer,
   selected,
+  tried,
   status,
   onPick,
 }: {
   choices: string[]
   answer: string
   selected: string | null
+  /** Pilihan salah pada cubaan pertama. */
+  tried: string | null
   status: Status
   onPick: (c: string) => void
 }) {
@@ -256,7 +256,7 @@ function ChoiceGrid({
           if (isAnswer) cls = `duo-btn duo-green ${status === 'correct' ? 'animate-correct' : ''}`
           else if (isPicked) cls = 'duo-btn duo-red animate-shake'
           else cls = 'rounded-2xl bg-slate-100 text-slate-500'
-        }
+        } else if (choice === tried) cls = TRIED_CLS
         return (
           <button
             key={choice}
@@ -264,7 +264,7 @@ function ChoiceGrid({
               playTap()
               onPick(choice)
             }}
-            disabled={status !== 'answering'}
+            disabled={status !== 'answering' || choice === tried}
             className={`px-4 py-5 font-extrabold ${big ? 'text-5xl sm:text-6xl' : 'text-xl sm:text-2xl'} ${cls}`}
           >
             {choice}
@@ -284,6 +284,7 @@ export function LabelCard({
   choices,
   answer,
   selected,
+  tried,
   status,
   onPick,
 }: {
@@ -292,6 +293,8 @@ export function LabelCard({
   choices: string[]
   answer: string
   selected: string | null
+  /** Pilihan salah pada cubaan pertama. */
+  tried: string | null
   status: Status
   onPick: (c: string) => void
 }) {
@@ -346,7 +349,7 @@ export function LabelCard({
             if (isAnswer) cls = `duo-btn duo-green ${status === 'correct' ? 'animate-correct' : ''}`
             else if (isPicked) cls = 'duo-btn duo-red animate-shake'
             else cls = 'rounded-2xl bg-slate-100 text-slate-500'
-          }
+          } else if (letter === tried) cls = TRIED_CLS
           return (
             <button
               key={letter}
@@ -354,7 +357,7 @@ export function LabelCard({
                 playTap()
                 onPick(letter)
               }}
-              disabled={status !== 'answering'}
+              disabled={status !== 'answering' || letter === tried}
               className={`py-5 text-3xl font-extrabold ${cls}`}
             >
               {letter}

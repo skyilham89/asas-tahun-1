@@ -40,7 +40,7 @@ export const TOPICS: Topic[] = [
   {
     id: 'bentuk',
     title: 'Bentuk',
-    subtitle: 'Bentuk 2D & 3D',
+    subtitle: 'Bulatan, segi tiga, kubus & lagi',
     emoji: '🔺',
     gradient: 'from-pink-400 to-rose-500',
     color: 'red',
@@ -49,7 +49,7 @@ export const TOPICS: Topic[] = [
   {
     id: 'pecahan',
     title: 'Pecahan',
-    subtitle: 'Satu perdua & satu perempat',
+    subtitle: 'Separuh & suku',
     emoji: '🍕',
     gradient: 'from-orange-400 to-amber-500',
     color: 'orange',
@@ -57,8 +57,8 @@ export const TOPICS: Topic[] = [
   },
   {
     id: 'ukuran',
-    title: 'Ukuran & Sukatan',
-    subtitle: 'Panjang, berat & isi padu',
+    title: 'Panjang, Berat & Isi',
+    subtitle: 'Banding dan pilih',
     emoji: '📏',
     gradient: 'from-sky-400 to-cyan-500',
     color: 'blue',
@@ -66,8 +66,8 @@ export const TOPICS: Topic[] = [
   },
   {
     id: 'data',
-    title: 'Pengurusan Data',
-    subtitle: 'Baca piktograf',
+    title: 'Carta Gambar',
+    subtitle: 'Kira gambar dalam carta',
     emoji: '📊',
     gradient: 'from-emerald-400 to-teal-500',
     color: 'green',

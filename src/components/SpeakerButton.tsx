@@ -5,6 +5,7 @@ export function SpeakerButton({
   text,
   parts,
   onSpeak,
+  label = 'Dengar soalan',
   className = '',
 }: {
   text: string
@@ -12,12 +13,14 @@ export function SpeakerButton({
   parts?: string[]
   /** Ganti cara bacaan (cth suara Inggeris). */
   onSpeak?: (text: string) => void
+  /** Nama butang untuk pembaca skrin. */
+  label?: string
   className?: string
 }) {
   return (
     <button
       onClick={() => (onSpeak ? onSpeak(text) : speak(text, parts))}
-      aria-label="Dengar soalan"
+      aria-label={label}
       className={`duo-btn duo-white h-14 w-14 shrink-0 !rounded-full text-2xl ${className}`}
     >
       🔊

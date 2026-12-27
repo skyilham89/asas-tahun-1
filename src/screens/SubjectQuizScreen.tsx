@@ -8,9 +8,11 @@ import { scrollBehavior } from '../lib/motion'
 import { SpeakerButton } from '../components/SpeakerButton'
 import { Confetti } from '../components/Confetti'
 import { StarCounter } from '../components/StarCounter'
+import { HintPanel, PRAISE_SECOND_TRY, SolutionPanel, TRIED_CLS } from '../components/Feedback'
 import { ConfirmQuitDialog } from '../components/ConfirmQuitDialog'
 import { BackButton } from './ProfileScreen'
 import { useBackGuard } from '../lib/backGuard'
+import { canTryAgain, useSecondTry } from '../lib/coach'
 import { fromSubject, type ReviewItem } from '../lib/review'
 
 const QUESTION_COUNT = 8
@@ -51,6 +53,7 @@ export function SubjectQuizScreen({
 
   const total = questions.length
   const q = questions[qi]
+  const { tried, hint, offer } = useSecondTry(qi, status === 'answering')
   const say = useCallback((t: string) => (mod.lang === 'en' ? speakEnglish(t) : speak(t)), [mod.lang])
 
   const finish = useCallback(() => {
@@ -88,7 +91,7 @@ export function SubjectQuizScreen({
     continueRef.current?.focus({ preventScroll: true })
   }, [status])
 
-  useQuizA11y(qi, status === 'correct' ? 'Betul! Pandai!' : status === 'wrong' ? `Belum tepat. ${q?.solution ?? ''}` : null, status === 'wrong' ? mod.lang : undefined)
+  useQuizA11y(qi, status === 'correct' ? (hint ? PRAISE_SECOND_TRY : 'Betul! Pandai!') : status === 'wrong' ? `Belum tepat. ${q?.solution ?? ''}` : hint && `Hampir! ${hint.text}`, status === 'wrong' ? mod.lang : undefined)
   useBackGuard(requestQuit)
 
   if (!q || !unit) return null
@@ -116,17 +119,26 @@ export function SubjectQuizScreen({
   function answer(choice: string) {
     if (status !== 'answering') return
     stopSpeaking()
-    setSelected(choice)
     if (choice === q.answer) {
       playCorrect()
+      setSelected(choice)
       setStatus('correct')
-      correctRef.current += 1
+      // Bintang hanya untuk cubaan pertama, supaya markah kekal jujur.
+      if (!hint) correctRef.current += 1
       setShowConfetti(true)
       advanceTimer.current = setTimeout(goNext, 1300)
     } else {
       playWrong()
+      const item = fromSubject(mod, q, level)
+      if (!hint) {
+        onWrong(item)
+        if (canTryAgain(item)) {
+          offer(item, choice)
+          return
+        }
+      }
+      setSelected(choice)
       setStatus('wrong')
-      onWrong(fromSubject(mod, q, level))
     }
   }
 
@@ -202,7 +214,7 @@ export function SubjectQuizScreen({
               if (isAnswer) cls = `duo-btn duo-green ${status === 'correct' ? 'animate-correct' : ''}`
               else if (isPicked) cls = 'duo-btn duo-red animate-shake'
               else cls = 'rounded-2xl bg-slate-100 text-slate-500'
-            }
+            } else if (choice === tried) cls = TRIED_CLS
             return (
               <button
                 key={choice}
@@ -211,7 +223,7 @@ export function SubjectQuizScreen({
                   playTap()
                   answer(choice)
                 }}
-                disabled={status !== 'answering'}
+                disabled={status !== 'answering' || choice === tried}
                 className={`px-4 py-5 font-extrabold ${emojiOnly ? 'text-5xl sm:text-6xl' : 'text-lg sm:text-xl'} ${cls}`}
               >
                 {choice}
@@ -224,28 +236,11 @@ export function SubjectQuizScreen({
       {/* Maklum balas */}
       {status === 'correct' && (
         <div className="quiz-praise animate-pop-in rounded-3xl bg-[#d7ffb8] p-4 text-center text-2xl font-extrabold text-[color:var(--color-duo-green-dark)]">
-          🎉 Betul! Pandai! 🌟
+          {hint ? `💪 ${PRAISE_SECOND_TRY}` : '🎉 Betul! Pandai!'} 🌟
         </div>
       )}
-      {status === 'wrong' && (
-        <div className="animate-pop-in flex flex-col gap-3 rounded-3xl bg-[#ffe3e3] p-5">
-          <div className="text-center text-xl font-extrabold text-[color:var(--color-duo-red-dark)]">Cuba lagi lain kali! 💪</div>
-          <div className="flex items-center justify-center gap-2 rounded-2xl bg-white p-3">
-            <span className="text-2xl">💡</span>
-            <p lang={mod.lang} className="text-lg font-semibold text-slate-700">{q.solution}</p>
-          </div>
-          <button
-            ref={continueRef}
-            onClick={() => {
-              playTap()
-              goNext()
-            }}
-            className="duo-btn duo-red py-4 text-xl"
-          >
-            Teruskan ➡️
-          </button>
-        </div>
-      )}
+      {status === 'answering' && hint && <HintPanel hint={hint} />}
+      {status === 'wrong' && <SolutionPanel item={fromSubject(mod, q, level)} buttonRef={continueRef} onContinue={goNext} />}
     </div>
   )
 }

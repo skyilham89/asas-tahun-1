@@ -85,7 +85,7 @@ export const SCIENCE_UNITS: ScienceUnit[] = [
   {
     level: 1,
     title: 'Unit 1',
-    subtitle: 'Memerhati & Mengelas',
+    subtitle: 'Lihat & Kumpulkan',
     emoji: '🔍',
     color: 'green',
     learn: [
@@ -153,7 +153,7 @@ export const SCIENCE_UNITS: ScienceUnit[] = [
   {
     level: 2,
     title: 'Unit 2',
-    subtitle: 'Deria Manusia',
+    subtitle: 'Lima Deria Kita',
     emoji: '🖐️',
     color: 'blue',
     learn: [
@@ -222,7 +222,7 @@ export const SCIENCE_UNITS: ScienceUnit[] = [
   {
     level: 3,
     title: 'Unit 3',
-    subtitle: 'Bahagian Tubuh Haiwan',
+    subtitle: 'Badan Haiwan',
     emoji: '🦜',
     color: 'orange',
     learn: [
@@ -290,7 +290,7 @@ export const SCIENCE_UNITS: ScienceUnit[] = [
   {
     level: 4,
     title: 'Unit 4',
-    subtitle: 'Bahagian Tumbuhan',
+    subtitle: 'Pokok & Bunga',
     emoji: '🌻',
     color: 'red',
     learn: [

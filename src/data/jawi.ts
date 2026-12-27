@@ -107,7 +107,7 @@ export const JAWI_UNITS: JawiUnit[] = [
   {
     level: 1,
     title: 'Unit 1',
-    subtitle: 'Huruf Jawi Tunggal',
+    subtitle: 'Kenal Huruf Jawi',
     emoji: '🔤',
     color: 'green',
     learn: [
@@ -173,7 +173,7 @@ export const JAWI_UNITS: JawiUnit[] = [
   {
     level: 2,
     title: 'Unit 2',
-    subtitle: 'Padanan Rumi–Jawi',
+    subtitle: 'Padankan Rumi & Jawi',
     emoji: '🔄',
     color: 'blue',
     learn: [
@@ -230,7 +230,7 @@ export const JAWI_UNITS: JawiUnit[] = [
   {
     level: 3,
     title: 'Unit 3',
-    subtitle: 'Penyambungan Huruf',
+    subtitle: 'Sambung Huruf',
     emoji: '🔗',
     color: 'orange',
     learn: [
@@ -275,7 +275,7 @@ export const JAWI_UNITS: JawiUnit[] = [
   {
     level: 4,
     title: 'Unit 4',
-    subtitle: 'Suku Kata',
+    subtitle: 'Suku Kata Jawi',
     emoji: '🧩',
     color: 'red',
     learn: [
@@ -326,7 +326,7 @@ export const JAWI_UNITS: JawiUnit[] = [
   {
     level: 5,
     title: 'Unit 5',
-    subtitle: 'Perkataan Bergambar',
+    subtitle: 'Perkataan & Gambar',
     emoji: '🖼️',
     color: 'purple',
     learn: [

@@ -354,12 +354,46 @@ function playClips(files: string[], fallbackText: string, fallback: (t: string) 
   playNext()
 }
 
+let onListEnd: (() => void) | null = null
+
+/**
+ * Baca satu senarai (cth menu) satu demi satu. `onStep` menerima indeks yang
+ * sedang dibaca supaya skrin boleh menyerlahkannya, dan null apabila tamat/dihentikan.
+ */
+export function speakList(texts: string[], onStep: (index: number | null) => void) {
+  stopSpeaking()
+  const token = playToken
+  onListEnd = () => onStep(null)
+  const step = (i: number) => {
+    if (token !== playToken) return
+    if (i >= texts.length) {
+      stopSpeaking()
+      return
+    }
+    onStep(i)
+    const next = () => step(i + 1)
+    const file = CLIP_MANIFEST[texts[i]]
+    if (!file) {
+      setTimeout(next, 800)
+      return
+    }
+    const audio = new Audio(CLIP_BASE + file)
+    currentAudio = audio
+    audio.onended = next
+    audio.play().catch(() => setTimeout(next, 800))
+  }
+  step(0)
+}
+
 /** Not muzik yang sedang/bakal berbunyi — supaya boleh dihentikan. */
 let activeNotes: OscillatorNode[] = []
 
 /** Hentikan semua suara dan muzik (kesan bunyi butang tidak terjejas). */
 export function stopSpeaking() {
   playToken++
+  const ended = onListEnd
+  onListEnd = null
+  ended?.()
   for (const o of activeNotes) o.stop()
   activeNotes = []
   if (currentAudio) {

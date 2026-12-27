@@ -43,7 +43,7 @@ export const READING_LEVELS: ReadingLevel[] = [
   {
     level: 1,
     title: 'Peringkat 1',
-    subtitle: 'Vokal & Suku Kata (KV)',
+    subtitle: 'Suku kata: ba, be, bi',
     emoji: '🅰️',
     gradient: 'from-rose-400 to-pink-500',
     color: 'red',
@@ -70,7 +70,7 @@ export const READING_LEVELS: ReadingLevel[] = [
   {
     level: 2,
     title: 'Peringkat 2',
-    subtitle: 'Perkataan KV + KV',
+    subtitle: 'Baca: baju, buku',
     emoji: '📗',
     gradient: 'from-amber-400 to-orange-500',
     color: 'orange',
@@ -115,7 +115,7 @@ export const READING_LEVELS: ReadingLevel[] = [
   {
     level: 3,
     title: 'Peringkat 3',
-    subtitle: 'Suku Kata Tertutup (KVK)',
+    subtitle: 'Baca: ikan, rumah',
     emoji: '📙',
     gradient: 'from-lime-400 to-green-500',
     color: 'green',
@@ -161,7 +161,7 @@ export const READING_LEVELS: ReadingLevel[] = [
   {
     level: 4,
     title: 'Peringkat 4',
-    subtitle: 'Digraf & Diftong (ng, ny, ai, au)',
+    subtitle: 'Baca: bunga, pantai',
     emoji: '📕',
     gradient: 'from-sky-400 to-blue-500',
     color: 'blue',
@@ -206,7 +206,7 @@ export const READING_LEVELS: ReadingLevel[] = [
   {
     level: 5,
     title: 'Peringkat 5',
-    subtitle: 'Ayat & Kefahaman',
+    subtitle: 'Baca cerita pendek',
     emoji: '📚',
     gradient: 'from-violet-400 to-purple-600',
     color: 'purple',

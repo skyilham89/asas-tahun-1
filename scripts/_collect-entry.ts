@@ -7,8 +7,13 @@ import { SCIENCE_UNITS } from '../src/data/science'
 import { READING_LEVELS } from '../src/data/reading'
 import { SUBJECT_MODULES } from '../src/data/subjects'
 import { WRITING_HINT, WRITING_PRAISE, WRITING_UNITS } from '../src/data/writing'
-import { REVIEW_PHRASES } from '../src/lib/review'
-import { DATA_SETS } from '../src/lib/questionGenerator'
+import { REVIEW_PHRASES, reviewPool } from '../src/lib/review'
+import { COACH_PHRASES, COACH_PHRASES_EN, sayAnswer, saySolution } from '../src/lib/coach'
+import { MENU_PHRASES, sayTopic } from '../src/lib/menuSpeech'
+import { sayable } from '../src/lib/sayable'
+import { LESSON_DONE, SET_DONE } from '../src/components/Lesson'
+import { TOPICS } from '../src/data/topics'
+import { DATA_SETS, measureSolutions, SHAPES_2D, SHAPES_3D } from '../src/lib/questionGenerator'
 
 export interface Phrase {
   text: string
@@ -56,6 +61,27 @@ export function collectPhrases(): {
 
   // --- ULANG KAJI (arahan tambahan; soalan lain guna klip subjek asal) ---
   for (const p of REVIEW_PHRASES) add(p, 'ulangkaji')
+
+  // --- MENU: nama subjek, tajuk dan unit ---
+  for (const p of MENU_PHRASES) add(p, 'menu')
+  for (const t of TOPICS) add(sayTopic(t), 'menu')
+  for (const units of [READING_LEVELS, SCIENCE_UNITS, JAWI_UNITS, WRITING_UNITS]) for (const u of units) add(sayable(u.subtitle), 'menu')
+  for (const m of SUBJECT_MODULES) if (m.lang === 'ms') for (const u of m.units) add(sayable(u.subtitle), 'menu')
+
+  // --- BANTUAN: petua, penjelasan jawapan dan penghujung set ---
+  for (const p of [...COACH_PHRASES, SET_DONE, LESSON_DONE]) add(p, 'bantuan')
+  for (const item of reviewPool().values()) {
+    if (item.lang === 'en' || item.subject === 'menulis') continue
+    const { text, parts } = saySolution(item)
+    for (const p of parts ?? [text]) add(p, 'bantuan')
+  }
+  // Jawapan Matematik (nombor 0–100 sudah dirakam di bawah).
+  for (let sen = 10; sen <= 200; sen += 5) add(sayAnswer(sen >= 100 ? `RM${sen % 100 ? (sen / 100).toFixed(2) : sen / 100}` : `${sen} sen`), 'bantuan')
+  for (let h = 1; h <= 12; h++) for (const m of ['', ' suku', ' setengah', ' tiga suku']) add(`Pukul ${h}${m}`, 'bantuan')
+  for (const s of [...SHAPES_2D, ...SHAPES_3D]) add(s.name, 'bantuan')
+  for (const f of ['1/2', '1/3', '1/4']) add(sayAnswer(f), 'bantuan')
+  for (const set of DATA_SETS) for (const it of set.items) add(it.label, 'bantuan')
+  for (const p of measureSolutions()) add(sayable(p), 'bantuan')
 
   // --- MEMBACA ---
   for (const lvl of READING_LEVELS) {
@@ -134,9 +160,11 @@ export function collectPhrases(): {
     if (mod.lang !== 'en') continue
     for (const unit of mod.units) {
       for (const c of unit.learn) englishPhrases.push((c.speak ?? `${c.title}. ${c.desc}`).trim())
-      for (const q of unit.questions) englishPhrases.push(q.speak.trim())
+      for (const q of unit.questions) englishPhrases.push(q.speak.trim(), sayable(q.solution, 'en'))
+      englishPhrases.push(sayable(unit.subtitle, 'en'))
     }
   }
+  englishPhrases.push(...COACH_PHRASES_EN)
 
   // --- SUKU KATA: dijana dengan gTTS (suara neural bergegar pada bunyi sependek ini) ---
   const syllables = new Set<string>()
